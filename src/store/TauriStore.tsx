@@ -2,8 +2,8 @@ import type React from 'react';
 import {
 	useEffect, useLayoutEffect, useRef, useState,
 } from 'react';
-import {Store} from 'tauri-plugin-store-api';
-import {debug, warn} from 'tauri-plugin-log-api';
+import {LazyStore as Store} from '@tauri-apps/plugin-store';
+import {debug, warn} from '@tauri-apps/plugin-log';
 
 const SaveDelay = 2000;
 
@@ -11,7 +11,7 @@ const stores: Record<string, Store> = {};
 
 function getTauriStore(filename: string) {
 	if (!(filename in stores)) {
-		stores[filename] = new Store(filename);
+		stores[filename] = new Store(filename, {defaults: {}, autoSave: false});
 	}
 
 	return stores[filename];
@@ -28,13 +28,13 @@ export function useTauriStore<T extends Record<string, unknown>>(key: string, de
 		let allow = true;
 		void store.get<T>(key)
 			.then(value => {
-				if (value === null) {
+				if (value === null || value === undefined) {
 					void warn(`property '${key}' is not stored in '${storeName}'`);
 				} else {
 					void debug(`loaded property '${key}' from ${storeName}: ${JSON.stringify(value)}`);
 				}
 
-				if (allow && value !== null) {
+				if (allow && value !== null && value !== undefined) {
 					setState(value);
 					Object.keys(defaultValue).forEach(defaultKey => {
 						if (!(defaultKey in value)) {

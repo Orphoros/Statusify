@@ -3,7 +3,7 @@ import {TauriContext} from '@/context';
 import {type LaunchConfProps, type IpcProps} from '@/types';
 import {useTauriStore} from '@/store/TauriStore';
 import {LoadingView} from '@/views';
-import {type OsType} from '@tauri-apps/api/os';
+import {type OsType} from '@tauri-apps/plugin-os';
 
 type TauriProviderProps = {
 	children: React.ReactNode;
@@ -31,7 +31,7 @@ export default function TauriProvider({children, osType, locales}: TauriProvider
 	return (
 		<TauriContext value={{
 			osType,
-			showVibrancy: osType === 'Darwin',
+			showVibrancy: osType === 'macos',
 			isSessionRunning,
 			setLaunchConfProps,
 			launchConfProps,

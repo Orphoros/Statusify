@@ -2,7 +2,7 @@ import React, {useLayoutEffect, useState} from 'react';
 import {
 	debug, error, info,
 	warn,
-} from 'tauri-plugin-log-api';
+} from '@tauri-apps/plugin-log';
 import {useTauriContext} from '@/context';
 import {startIpc} from '@/lib';
 import {listen} from '@tauri-apps/api/event';
@@ -10,11 +10,11 @@ import {basename, join, resolveResource} from '@tauri-apps/api/path';
 import i18n, {type Resource} from 'i18next';
 import {initReactI18next} from 'react-i18next';
 import {ErrorView, LoadingView, MainView} from '@/views';
-import {readTextFile} from '@tauri-apps/api/fs';
+import {readTextFile} from '@tauri-apps/plugin-fs';
 import localeCode from 'locale-code';
 import {systemLocale} from '@/systemLocale';
-import {locale as sysLocale} from '@tauri-apps/api/os';
-import {invoke} from '@tauri-apps/api';
+import {locale as sysLocale} from '@tauri-apps/plugin-os';
+import {setTheme as setNativeTheme} from '@tauri-apps/api/app';
 import {ThemeProvider as NextThemesProvider} from 'next-themes';
 
 function App() {
@@ -95,7 +95,7 @@ function App() {
 
 	const initializeLocales = async () => {
 		try {
-			const newLine = osType === 'Windows_NT' ? '\r\n' : '\n';
+			const newLine = osType === 'windows' ? '\r\n' : '\n';
 			const manifestPath = await join('locales', 'Manifest.txt');
 			const localeFileList = await resolveResource(manifestPath);
 			const localeFileListContent = await readTextFile(localeFileList);
@@ -173,15 +173,13 @@ function App() {
 	};
 
 	const initTheme = () => {
-		if (osType !== 'Darwin') {
+		if (osType !== 'macos') {
 			return;
 		}
 
 		const themeCode = launchConfProps.theme ?? 'system';
 
-		invoke('plugin:theme|set_theme', {
-			theme: themeCode === 'system' ? 'auto' : themeCode,
-		}).then(() => {
+		setNativeTheme(themeCode === 'light' || themeCode === 'dark' ? themeCode : null).then(() => {
 			void debug(`set theme to ${themeCode}`);
 		}).catch(e => {
 			void debug(`failed to set theme to auto: ${e}`);

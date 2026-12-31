@@ -2,11 +2,11 @@ import React, {useEffect, useState} from 'react';
 import {
 	Image, Button, Card, Tooltip, Badge, CardHeader, Divider, CardBody,
 } from '@heroui/react';
-import {message} from '@tauri-apps/api/dialog';
+import {message} from '@tauri-apps/plugin-dialog';
 import {resolveResource} from '@tauri-apps/api/path';
 import {useTauriContext} from '@/context';
-import {error} from 'tauri-plugin-log-api';
-import {readTextFile} from '@tauri-apps/api/fs';
+import {error} from '@tauri-apps/plugin-log';
+import {readTextFile} from '@tauri-apps/plugin-fs';
 import {
 	showButton, showButton2, showCurrentTime, showDetails, showGivenTime, showLargeImage, showLargeImageText, showParty, showSmallImage, showSmallImageText, showState,
 } from '@/lib';
@@ -72,11 +72,11 @@ export default function PreviewCard() {
 	}, [ipcProps.largeImage, ipcProps.smallImage]);
 
 	const btn1Handler = async () => {
-		await message(t('popup-prev-btn-msg', {url: (ipcProps.buttonProtocol ?? '') + (ipcProps.buttonUrl ?? '')}), {title: 'Statusify', type: 'info'});
+		await message(t('popup-prev-btn-msg', {url: (ipcProps.buttonProtocol ?? '') + (ipcProps.buttonUrl ?? '')}), {title: 'Statusify', kind: 'info'});
 	};
 
 	const btn2Handler = async () => {
-		await message(t('popup-prev-btn-msg', {url: (ipcProps.button2Protocol ?? '') + (ipcProps.button2Url ?? '')}), {title: 'Statusify', type: 'info'});
+		await message(t('popup-prev-btn-msg', {url: (ipcProps.button2Protocol ?? '') + (ipcProps.button2Url ?? '')}), {title: 'Statusify', kind: 'info'});
 	};
 
 	let secondsElapsed = 0;

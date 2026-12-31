@@ -1,6 +1,6 @@
 import React, {useEffect, useState} from 'react';
-import {type OsType} from '@tauri-apps/api/os';
-import {appWindow} from '@tauri-apps/api/window';
+import {type OsType} from '@tauri-apps/plugin-os';
+import {getCurrentWindow} from '@tauri-apps/api/window';
 
 type MudaMantleProps = {
 	children: React.ReactNode;
@@ -12,8 +12,8 @@ export default function MudaMantle({children, osType}: MudaMantleProps) {
 
 	useEffect(() => {
 		(async () => {
-			const unlisten = await appWindow.onResized(async () => {
-				const isMaximized = await appWindow.isMaximized();
+			const unlisten = await getCurrentWindow().onResized(async () => {
+				const isMaximized = await getCurrentWindow().isMaximized();
 				setMaximized(isMaximized);
 			});
 			return () => {
@@ -23,7 +23,7 @@ export default function MudaMantle({children, osType}: MudaMantleProps) {
 	}, []);
 
 	return (
-		<div className={`h-screen overflow-none ${osType !== 'Darwin' && !maximized ? 'border-gray-900 border-1' : ''}`}>
+		<div className={`h-screen overflow-none ${osType !== 'macos' && !maximized ? 'border-gray-900 border-1' : ''}`}>
 			{children}
 		</div>
 	);

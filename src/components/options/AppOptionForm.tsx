@@ -2,9 +2,9 @@ import React, {useEffect} from 'react';
 import {Button, ButtonGroup, Input} from '@heroui/react';
 import {isFormCorrect, validateNumberInput} from '@/lib';
 import {MenuOptionBuilder, useTauriContext} from '@/context';
-import {save, open, message} from '@tauri-apps/api/dialog';
-import {debug} from 'tauri-plugin-log-api';
-import {BaseDirectory, readTextFile, writeTextFile} from '@tauri-apps/api/fs';
+import {save, open, message} from '@tauri-apps/plugin-dialog';
+import {debug} from '@tauri-apps/plugin-log';
+import {readTextFile, writeTextFile} from '@tauri-apps/plugin-fs';
 import {FontAwesomeIcon} from '@fortawesome/react-fontawesome';
 import {
 	faFolderOpen, faSave,
@@ -79,14 +79,14 @@ export default function AppOptionForm() {
 									return;
 								}
 
-								const contents = await readTextFile(filePath as string, {dir: BaseDirectory.AppConfig});
+								const contents = await readTextFile(filePath);
 								if (!contents) {
 									return;
 								}
 
 								setIpcProps({...ipcProps, ...JSON.parse(contents) as typeof ipcProps});
 							} catch (e) {
-								void message(t('popup-open-fail'), {title: 'Statusify', type: 'error'});
+								void message(t('popup-open-fail'), {title: 'Statusify', kind: 'error'});
 								void debug(`error reading .rpc file: ${e}`);
 							}
 						}}
@@ -110,9 +110,9 @@ export default function AppOptionForm() {
 									return;
 								}
 
-								await writeTextFile({path: filePath, contents: JSON.stringify(ipcProps)}, {dir: BaseDirectory.AppConfig});
+								await writeTextFile(filePath, JSON.stringify(ipcProps));
 							} catch (e) {
-								void message(t('popup-save-fail'), {title: 'Statusify', type: 'error'});
+								void message(t('popup-save-fail'), {title: 'Statusify', kind: 'error'});
 								void debug(`error writing .rpc file: ${e}`);
 							}
 						}}

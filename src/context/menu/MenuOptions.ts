@@ -1,9 +1,9 @@
 import {useId} from 'react';
-import {type OsType} from '@tauri-apps/api/os';
-import {readText, writeText} from '@tauri-apps/api/clipboard';
+import {type OsType} from '@tauri-apps/plugin-os';
+import {readText, writeText} from '@tauri-apps/plugin-clipboard-manager';
 import {isFormCorrect, startIpc, stopIpc} from '@/lib';
 import {type IpcProps} from '@/types';
-import {invoke} from '@tauri-apps/api';
+import {invoke} from '@tauri-apps/api/core';
 import {type TFunction} from 'i18next';
 import {type Item} from '@/components/muda';
 import {
@@ -28,7 +28,7 @@ export class MenuOptionBuilder {
 			key: useId(),
 			disabled: false,
 			icon: faCut,
-			shortcut: this.osType! === 'Darwin' ? '⌘ X' : 'Ctrl X',
+			shortcut: this.osType! === 'macos' ? '⌘ X' : 'Ctrl X',
 			onClick() {
 				if (text) {
 					void writeText(text);
@@ -48,7 +48,7 @@ export class MenuOptionBuilder {
 			key: useId(),
 			disabled: false,
 			icon: faCopy,
-			shortcut: this.osType! === 'Darwin' ? '⌘ C' : 'Ctrl C',
+			shortcut: this.osType! === 'macos' ? '⌘ C' : 'Ctrl C',
 			onClick() {
 				if (text) {
 					void writeText(text);
@@ -68,7 +68,7 @@ export class MenuOptionBuilder {
 			key: useId(),
 			disabled: false,
 			icon: faPaste,
-			shortcut: this.osType! === 'Darwin' ? '⌘ V' : 'Ctrl V',
+			shortcut: this.osType! === 'macos' ? '⌘ V' : 'Ctrl V',
 			onClick() {
 				if (callback) {
 					void readText().then(t => {

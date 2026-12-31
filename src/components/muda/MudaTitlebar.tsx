@@ -1,7 +1,7 @@
 import React, {useEffect, useState} from 'react';
-import {appWindow} from '@tauri-apps/api/window';
+import {getCurrentWindow} from '@tauri-apps/api/window';
 import {default as AppTitleBar} from 'frameless-titlebar-fork';
-import {type OsType} from '@tauri-apps/api/os';
+import {type OsType} from '@tauri-apps/plugin-os';
 
 type MudaTitlebarProps = {
 	children?: React.ReactNode;
@@ -26,8 +26,8 @@ export default function MudaTitlebar({
 
 	useEffect(() => {
 		(async () => {
-			const unlisten = await appWindow.onResized(async () => {
-				const isMaximized = await appWindow.isMaximized();
+			const unlisten = await getCurrentWindow().onResized(async () => {
+				const isMaximized = await getCurrentWindow().isMaximized();
 				setMaximized(isMaximized);
 			});
 			return () => {
@@ -43,13 +43,13 @@ export default function MudaTitlebar({
 
 	useEffect(() => {
 		switch (osType) {
-			case 'Darwin':
+			case 'macos':
 				setPlatform('darwin');
 				break;
-			case 'Windows_NT':
+			case 'windows':
 				setPlatform('win32');
 				break;
-			case 'Linux':
+			case 'linux':
 				setPlatform('linux');
 				break;
 		}
@@ -57,7 +57,7 @@ export default function MudaTitlebar({
 
 	return (
 		<div className={
-			`statusify-titlebar *:cursor-default *:select-none ${osType === 'Darwin' ? '*:px-2' : ''} ${blend ? ' *:absolute *:top-0 *:left-0 *:right-0 *:z-50' : ''
+			`statusify-titlebar *:cursor-default *:select-none ${osType === 'macos' ? '*:px-2' : ''} ${blend ? ' *:absolute *:top-0 *:left-0 *:right-0 *:z-50' : ''
 			}`}>
 			<AppTitleBar
 				platform={platform}
@@ -97,18 +97,18 @@ export default function MudaTitlebar({
 					},
 				}}
 				onMinimize={() => {
-					void appWindow.minimize();
+					void getCurrentWindow().minimize();
 				}}
 				maximized={maximized}
 				onMaximize={() => {
 					if (maximized) {
-						void appWindow.unmaximize();
+						void getCurrentWindow().unmaximize();
 					} else {
-						void appWindow.maximize();
+						void getCurrentWindow().maximize();
 					}
 				}}
 				onClose={() => {
-					void appWindow.hide();
+					void getCurrentWindow().hide();
 				}}
 			>
 				{children}

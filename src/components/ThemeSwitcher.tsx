@@ -8,8 +8,8 @@ import {
 } from '@fortawesome/free-solid-svg-icons';
 import {useTranslation} from 'react-i18next';
 import {useTheme} from 'next-themes';
-import {debug} from 'tauri-plugin-log-api';
-import {invoke} from '@tauri-apps/api';
+import {debug} from '@tauri-apps/plugin-log';
+import {setTheme as setNativeTheme} from '@tauri-apps/api/app';
 
 function themeToCode(theme: string) {
 	switch (theme) {
@@ -74,16 +74,14 @@ export default function ThemeSwitcher() {
 
 				const themeCode = themeToCode(theme);
 
-				if (osType !== 'Darwin') {
+				if (osType !== 'macos') {
 					setTheme(themeCode);
 					setLaunchConfProps(prev => ({...prev, theme: themeCode}));
 					void debug(`set theme to ${themeCode}`);
 					return;
 				}
 
-				invoke('plugin:theme|set_theme', {
-					theme: themeCode === 'system' ? 'auto' : themeCode,
-				}).then(() => {
+				setNativeTheme(themeCode === 'light' || themeCode === 'dark' ? themeCode : null).then(() => {
 					setTheme(themeCode);
 					setLaunchConfProps(prev => ({...prev, theme: themeCode}));
 					void debug(`set theme to ${themeCode}`);

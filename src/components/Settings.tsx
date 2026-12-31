@@ -7,8 +7,8 @@ import {
 	Dropdown, DropdownTrigger, Button, DropdownMenu, DropdownSection, DropdownItem,
 	Switch,
 } from '@heroui/react';
-import {error, debug} from 'tauri-plugin-log-api';
-import {isEnabled, enable, disable} from 'tauri-plugin-autostart-api';
+import {error, debug} from '@tauri-apps/plugin-log';
+import {isEnabled, enable, disable} from '@tauri-apps/plugin-autostart';
 import {useTranslation} from 'react-i18next';
 import LanguageSwitcher from './LanguageSwitcher';
 import ThemeSwitcher from './ThemeSwitcher';

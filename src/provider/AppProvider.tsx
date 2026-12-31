@@ -1,14 +1,14 @@
 import React, {useLayoutEffect, useState} from 'react';
 import {HeroUIProvider} from '@heroui/react';
 import TauriProvider from './TauriProvider';
-import {type OsType, type} from '@tauri-apps/api/os';
+import {type OsType, type} from '@tauri-apps/plugin-os';
 import {
 	attachConsole, debug,
 	error,
-} from 'tauri-plugin-log-api';
-import {invoke, os} from '@tauri-apps/api';
+} from '@tauri-apps/plugin-log';
+import {invoke} from '@tauri-apps/api/core';
 import {join, resolveResource} from '@tauri-apps/api/path';
-import {readTextFile} from '@tauri-apps/api/fs';
+import {readTextFile} from '@tauri-apps/plugin-fs';
 import localeCode from 'locale-code';
 
 export default function AppProvider({children}: {children: React.ReactNode}) {
@@ -17,7 +17,7 @@ export default function AppProvider({children}: {children: React.ReactNode}) {
 
 	const getLocales = async () => {
 		try {
-			const newLine = (await os.type()) === 'Windows_NT' ? '\r\n' : '\n';
+			const newLine = (type()) === 'windows' ? '\r\n' : '\n';
 			const manifestPath = await join('locales', 'Manifest.txt');
 			const localeFileList = await resolveResource(manifestPath);
 			const localeFileListContent = await readTextFile(localeFileList);
@@ -38,7 +38,7 @@ export default function AppProvider({children}: {children: React.ReactNode}) {
 
 			void debug('initializing app...');
 
-			const platformName = await type();
+			const platformName = type();
 
 			await getLocales();
 
@@ -53,7 +53,7 @@ export default function AppProvider({children}: {children: React.ReactNode}) {
 	}, []);
 
 	return (
-		<div className={platformName === 'Windows_NT' || platformName === 'Linux' ? 'bg-background' : ''}>
+		<div className={platformName === 'windows' || platformName === 'linux' ? 'bg-background' : ''}>
 			<HeroUIProvider>
 				<TauriProvider osType={platformName} locales={locales}>
 					{children}

@@ -1,7 +1,7 @@
 import {type IpcProps} from '@/types';
-import {invoke} from '@tauri-apps/api';
-import {ask, message} from '@tauri-apps/api/dialog';
-import {debug} from 'tauri-plugin-log-api';
+import {invoke} from '@tauri-apps/api/core';
+import {ask, message} from '@tauri-apps/plugin-dialog';
+import {debug} from '@tauri-apps/plugin-log';
 import {
 	showButton, showButton2, showCurrentTime, showDetails, showGivenTime, showLargeImage, showLargeImageText, showParty, showSmallImage, showSmallImageText, showState,
 } from './props';
@@ -63,7 +63,7 @@ export async function startIpc(t: TFunction<'lib-rpc-handle'>, ipcProps: IpcProp
 
 		void debug('showing system notification for RPC creation success');
 		if (!disableConfirmMsg) {
-			void message(t('popup-rpc-start'), {title: 'Statusify', type: 'info'});
+			void message(t('popup-rpc-start'), {title: 'Statusify', kind: 'info'});
 		}
 
 		return true;
@@ -80,7 +80,7 @@ export async function stopIpc(t: TFunction<'lib-rpc-handle'>, askConfirmation = 
 	try {
 		let isStopConfirmed = true;
 		if (askConfirmation) {
-			isStopConfirmed = await ask(t('popup-rpc-stop-confirm'), {title: 'Statusify', type: 'warning'});
+			isStopConfirmed = await ask(t('popup-rpc-stop-confirm'), {title: 'Statusify', kind: 'warning'});
 		}
 
 		if (isStopConfirmed) {
@@ -103,22 +103,22 @@ function handleIpcError(t: TFunction<'lib-rpc-handle'>, err: IpcError): void {
 
 	switch (err) {
 		case IpcError.ClientCreationErr:
-			void message(t('popup-err-101'), {title: 'Statusify', type: 'error'});
+			void message(t('popup-err-101'), {title: 'Statusify', kind: 'error'});
 			break;
 		case IpcError.DiscordConnectionErr:
-			void message(t('popup-err-102'), {title: 'Statusify', type: 'error'});
+			void message(t('popup-err-102'), {title: 'Statusify', kind: 'error'});
 			break;
 		case IpcError.ActivitySetErr:
-			void message(t('popup-err-103'), {title: 'Statusify', type: 'error'});
+			void message(t('popup-err-103'), {title: 'Statusify', kind: 'error'});
 			break;
 		case IpcError.IpcRecvErr:
-			void message(t('popup-err-104'), {title: 'Statusify', type: 'error'});
+			void message(t('popup-err-104'), {title: 'Statusify', kind: 'error'});
 			break;
 		case IpcError.DiscordNotRunning:
-			void message(t('popup-err-105'), {title: 'Statusify', type: 'error'});
+			void message(t('popup-err-105'), {title: 'Statusify', kind: 'error'});
 			break;
 		case IpcError.DiscordError:
-			void message(t('popup-err-106'), {title: 'Statusify', type: 'error'});
+			void message(t('popup-err-106'), {title: 'Statusify', kind: 'error'});
 			break;
 	}
 }

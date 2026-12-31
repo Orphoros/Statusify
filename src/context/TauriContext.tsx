@@ -1,7 +1,7 @@
 import {type LaunchConfProps, type IpcProps} from '@/types';
-import {type OsType} from '@tauri-apps/api/os';
+import {type OsType} from '@tauri-apps/plugin-os';
 import React, {use} from 'react';
-import {warn} from 'tauri-plugin-log-api';
+import {warn} from '@tauri-apps/plugin-log';
 
 export type TauriContextType = {
 	isSessionRunning: boolean;
