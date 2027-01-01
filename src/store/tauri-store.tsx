@@ -13,7 +13,7 @@ const SaveDelay = 2000;
 const stores: Record<string, Store> = {};
 
 function getTauriStore(filename: string) {
-	if (!(filename in stores)) {
+	if (!Object.hasOwn(stores, filename)) {
 		stores[filename] = new Store(filename, {defaults: {}, autoSave: false});
 	}
 
@@ -42,17 +42,19 @@ export function useTauriStore<T extends Record<string, unknown>>(key: string, de
 				}
 
 				setState(value);
-				Object.keys(defaultValue).forEach(defaultKey => {
-					if ((defaultKey in value)) {
-						return;
+				for (const defaultKey of Object.keys(defaultValue)) {
+					if (Object.hasOwn(value, defaultKey)) {
+						continue;
 					}
 
 					void warn(`key '${defaultKey}' not found in property '${key}' store '${storeName}'`);
 					setState(previousState => ({...previousState, [defaultKey]: defaultValue[defaultKey]}));
-				});
+				}
 			}).catch(() => {
 				void store.set(key, defaultValue).then(() => {
-					timeoutReference.current = setTimeout(async () => store.save(), SaveDelay);
+					timeoutReference.current = setTimeout(() => {
+						void store.save();
+					}, SaveDelay);
 				});
 			})
 			.then(() => {
@@ -68,19 +70,21 @@ export function useTauriStore<T extends Record<string, unknown>>(key: string, de
 	useEffect(() => {
 		// Do not allow setState to be called before data has even been loaded!
 		// this prevents overwriting
-		if (!loading) {
-			if (timeoutReference.current !== null) {
-				clearTimeout(timeoutReference.current);
-			}
-
-			void store.set(key, state).then(() => {
-				timeoutReference.current = setTimeout(() => {
-					void store.save().catch(() => {
-						void warn(`failed to save store ${storeName}`);
-					});
-				}, SaveDelay);
-			});
+		if (loading) {
+			return;
 		}
+
+		if (timeoutReference.current !== null) {
+			clearTimeout(timeoutReference.current);
+		}
+
+		void store.set(key, state).then(() => {
+			timeoutReference.current = setTimeout(() => {
+				void store.save().catch(() => {
+					void warn(`failed to save store ${storeName}`);
+				});
+			}, SaveDelay);
+		});
 		// Ensure data is saved by not clearing the timeout on unmount
 	}, [state]);
 	return [state, setState, loading];

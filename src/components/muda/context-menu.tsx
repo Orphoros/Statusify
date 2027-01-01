@@ -55,7 +55,7 @@ export default function MudaContextMenu({children, menuItems, className}: Contex
 							onPress={item.onClick}
 							showDivider={item.isSeparator}
 							shortcut={item.shortcut}
-							startContent={item.icon && <FontAwesomeIcon icon={item.icon} />}
+							startContent={item.icon !== undefined && <FontAwesomeIcon icon={item.icon} />}
 						>
 							{item.label}
 						</DropdownItem>

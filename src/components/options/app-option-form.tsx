@@ -68,30 +68,32 @@ export default function AppOptionForm() {
 				<ButtonGroup size='sm' className='mb-6'>
 					<Button
 						disableRipple
-						onPress={async () => {
-							try {
-								const filePath = await open({
-									title: t('dlg-import-title'),
-									multiple: false,
-									filters: [{
-										name: 'presence',
-										extensions: ['rpc'],
-									}],
-								});
-								if (!filePath) {
-									return;
-								}
+						onPress={() => {
+							void (async () => {
+								try {
+									const filePath = await open({
+										title: t('dlg-import-title'),
+										multiple: false,
+										filters: [{
+											name: 'presence',
+											extensions: ['rpc'],
+										}],
+									});
+									if (filePath === null || filePath === '') {
+										return;
+									}
 
-								const contents = await readTextFile(filePath);
-								if (!contents) {
-									return;
-								}
+									const contents = await readTextFile(filePath);
+									if (contents === '') {
+										return;
+									}
 
-								setIpcProps({...ipcProps, ...(JSON.parse(contents) as typeof ipcProps)});
-							} catch (error) {
-								void message(t('popup-open-fail'), {title: 'Statusify', kind: 'error'});
-								void debug(`error reading .rpc file: ${error}`);
-							}
+									setIpcProps({...ipcProps, ...(JSON.parse(contents) as typeof ipcProps)});
+								} catch (error) {
+									void message(t('popup-open-fail'), {title: 'Statusify', kind: 'error'});
+									void debug(`error reading .rpc file: ${error}`);
+								}
+							})();
 						}}
 					>
 						<FontAwesomeIcon icon={faFolderOpen} />{t('btn-import')}
@@ -99,25 +101,27 @@ export default function AppOptionForm() {
 					<Button
 						disableRipple
 						isDisabled={!isFormCorrect(ipcProps)}
-						onPress={async () => {
-							try {
-								const filePath = await save({
-									title: t('dlg-export-title'),
-									filters: [{
-										name: 'presence',
-										extensions: ['rpc'],
-									}],
-								});
+						onPress={() => {
+							void (async () => {
+								try {
+									const filePath = await save({
+										title: t('dlg-export-title'),
+										filters: [{
+											name: 'presence',
+											extensions: ['rpc'],
+										}],
+									});
 
-								if (!filePath) {
-									return;
+									if (filePath === null || filePath === '') {
+										return;
+									}
+
+									await writeTextFile(filePath, JSON.stringify(ipcProps));
+								} catch (error) {
+									void message(t('popup-save-fail'), {title: 'Statusify', kind: 'error'});
+									void debug(`error writing .rpc file: ${error}`);
 								}
-
-								await writeTextFile(filePath, JSON.stringify(ipcProps));
-							} catch (error) {
-								void message(t('popup-save-fail'), {title: 'Statusify', kind: 'error'});
-								void debug(`error writing .rpc file: ${error}`);
-							}
+							})();
 						}}
 					>
 						<FontAwesomeIcon icon={faSave} />{t('btn-export')}

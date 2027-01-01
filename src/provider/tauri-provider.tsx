@@ -41,7 +41,7 @@ export default function TauriProvider({children, osType, locales}: TauriProvider
 			setIpcProps: setIpcProperties,
 			locales,
 		}}>
-			{ipcStoreLoading || sysConfigStoreLoading || !osType
+			{ipcStoreLoading || sysConfigStoreLoading || osType === undefined
 				? <LoadingView/>
 				: children
 			}

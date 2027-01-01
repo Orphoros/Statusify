@@ -13,9 +13,11 @@ export default function MudaMantle({children, osType}: MudaMantleProperties) {
 
 	useEffect(() => {
 		(async () => {
-			const unlisten = await getCurrentWindow().onResized(async () => {
-				const isMaximized = await getCurrentWindow().isMaximized();
-				setMaximized(isMaximized);
+			const unlisten = await getCurrentWindow().onResized(() => {
+				void (async () => {
+					const isMaximized = await getCurrentWindow().isMaximized();
+					setMaximized(isMaximized);
+				})();
 			});
 			return () => {
 				unlisten();

@@ -16,7 +16,7 @@ export default function TitleBar() {
 	const {t: rpcHandlerTranslator} = useTranslation('lib-rpc-handle');
 	const {t} = useTranslation('cpt-menubar');
 
-	const isButtonDisabled = isSessionRunning || !ipcProps.id || !isFormCorrect(ipcProps);
+	const isButtonDisabled = isSessionRunning || (ipcProps.id ?? '') === '' || !isFormCorrect(ipcProps);
 
 	const indicatorColor = isSessionRunning ? 'success' : 'warning' as ColorBrand;
 	const indicatorText = isSessionRunning ? t('lbl-status-playing') : t('lbl-status-idle');
@@ -34,28 +34,33 @@ export default function TitleBar() {
 			<Chip className='border-0 text-white' color={indicatorColor} variant='dot'>{indicatorText}</Chip>
 			<div className={`flex gap-4 items-center ${osType === 'macos' ? '' : 'px-2'}`}>
 				<SettingsButton />
-				{!isSessionRunning && <Button disableRipple radius='sm' className='w-28 bg-white text-[#006FEE]' variant='solid' size='sm' isDisabled={isButtonDisabled} isLoading={showLoading} onPress={
-					async () => {
-						setShowLoading(true);
-						const isSuccess = await didStartIpc(rpcHandlerTranslator, ipcProps);
-						if (isSuccess) {
-							setIsSessionRunning(true);
-						}
+				{!isSessionRunning && <Button disableRipple radius='sm' className='w-28 bg-white text-[#006FEE]' variant='solid' size='sm'
+					isDisabled={isButtonDisabled} isLoading={showLoading} onPress={
+						() => {
+							void (async () => {
+								setShowLoading(true);
+								const isSuccess = await didStartIpc(rpcHandlerTranslator, ipcProps);
+								if (isSuccess) {
+									setIsSessionRunning(true);
+								}
 
-						setShowLoading(false);
-					}
-				} >
+								setShowLoading(false);
+							})();
+						}
+					} >
 					{t('btn-start')}
 				</Button>}
 				{isSessionRunning && <Button disableRipple radius='sm' className='w-28' variant='solid' color='danger' size='sm' isLoading={showLoading} onPress={
-					async () => {
-						setShowLoading(true);
-						const stopApproved = await didStopIpc(rpcHandlerTranslator);
-						if (stopApproved) {
-							setIsSessionRunning(false);
-						}
+					() => {
+						void (async () => {
+							setShowLoading(true);
+							const stopApproved = await didStopIpc(rpcHandlerTranslator);
+							if (stopApproved) {
+								setIsSessionRunning(false);
+							}
 
-						setShowLoading(false);
+							setShowLoading(false);
+						})();
 					}
 				} >
 					{t('btn-stop')}

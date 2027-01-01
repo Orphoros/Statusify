@@ -98,7 +98,7 @@ export default function ButtonOptionForm() {
 							setIpcProps(previous => ({...previous, buttonUrl: '', buttonEnabled: false}));
 						})
 						.addPaste(text => {
-							if (!text) {
+							if (text === undefined || text === '') {
 								return;
 							}
 
@@ -118,7 +118,7 @@ export default function ButtonOptionForm() {
 						.addClearOption(() => {
 							setIpcProps(previous => ({...previous, buttonUrl: '', buttonEnabled: false}));
 						})
-						.addOpenInBrowser(ipcProps.buttonUrl ? `${ipcProps.buttonProtocol}${ipcProps.buttonUrl}` : undefined)
+						.addOpenInBrowser((ipcProps.buttonUrl ?? '') === '' ? undefined : `${ipcProps.buttonProtocol}${ipcProps.buttonUrl}`)
 						.addSeparator()
 						.addStartIpc(rpcHandlerTranslator, isSessionRunning, setIsSessionRunning, ipcProps)
 						.addStopIpc(rpcHandlerTranslator, isSessionRunning, setIsSessionRunning)
@@ -221,7 +221,7 @@ export default function ButtonOptionForm() {
 							setIpcProps(previous => ({...previous, button2Url: '', button2Enabled: false}));
 						})
 						.addPaste(text => {
-							if (!text) {
+							if (text === undefined || text === '') {
 								return;
 							}
 
@@ -241,7 +241,7 @@ export default function ButtonOptionForm() {
 						.addClearOption(() => {
 							setIpcProps(previous => ({...previous, button2Url: '', button2Enabled: false}));
 						})
-						.addOpenInBrowser(ipcProps.button2Url ? `${ipcProps.button2Protocol}${ipcProps.button2Url}` : undefined)
+						.addOpenInBrowser((ipcProps.button2Url ?? '') === '' ? undefined : `${ipcProps.button2Protocol}${ipcProps.button2Url}`)
 						.addSeparator()
 						.addStartIpc(rpcHandlerTranslator, isSessionRunning, setIsSessionRunning, ipcProps)
 						.addStopIpc(rpcHandlerTranslator, isSessionRunning, setIsSessionRunning)

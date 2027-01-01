@@ -27,9 +27,11 @@ export default function MudaTitlebar({
 
 	useEffect(() => {
 		(async () => {
-			const unlisten = await getCurrentWindow().onResized(async () => {
-				const isMaximized = await getCurrentWindow().isMaximized();
-				setMaximized(isMaximized);
+			const unlisten = await getCurrentWindow().onResized(() => {
+				void (async () => {
+					const isMaximized = await getCurrentWindow().isMaximized();
+					setMaximized(isMaximized);
+				})();
 			});
 			return () => {
 				unlisten();
@@ -56,6 +58,11 @@ export default function MudaTitlebar({
 
 			case 'linux': {
 				setPlatform('linux');
+				break;
+			}
+
+			case 'android':
+			case 'ios': {
 				break;
 			}
 		}

@@ -24,9 +24,9 @@ export default function AppProvider({children}: {children: React.ReactNode}) {
 			const localeFileList = await resolveResource(manifestPath);
 			const localeFileListContent = await readTextFile(localeFileList);
 
-			const resolvedLocaleFiles = await Promise.all(localeFileListContent.split(newLine).filter(file => file !== '')
+			const resolvedLocaleFiles = localeFileListContent.split(newLine).filter(file => file !== '')
 				.map(file => file.replace('.json', '').trim())
-				.filter(file => localeCode.validate(file)));
+				.filter(file => localeCode.validate(file));
 
 			setLocales(['en-US', ...resolvedLocaleFiles]);
 		} catch (error_) {

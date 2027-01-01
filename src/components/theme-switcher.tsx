@@ -34,7 +34,7 @@ function themeToCode(theme: string) {
 }
 
 function codeToTheme(code: string | undefined) {
-	if (!code) {
+	if (code === undefined || code === '') {
 		return 'opt-theme-sys';
 	}
 
@@ -82,28 +82,31 @@ export default function ThemeSwitcher() {
 			startContent={
 				<FontAwesomeIcon icon={faPalette} />
 			}
-			onSelectionChange={async event2 => {
-				const selectedTheme = event2.currentKey;
-				if (!selectedTheme) {
-					return;
-				}
+			onSelectionChange={event2 => {
+				void (async () => {
+					const selectedTheme = event2.currentKey;
+					if (selectedTheme === undefined || selectedTheme === null || selectedTheme === '') {
+						return;
+					}
 
-				const themeCode = themeToCode(selectedTheme);
+					const themeCode = themeToCode(selectedTheme);
 
-				if (osType !== 'macos') {
-					setTheme(themeCode);
-					setLaunchConfProps(previous => ({...previous, theme: themeCode}));
-					void debug(`set theme to ${themeCode}`);
-					return;
-				}
+					if (osType !== 'macos') {
+						setTheme(themeCode);
+						setLaunchConfProps(previous => ({...previous, theme: themeCode}));
+						void debug(`set theme to ${themeCode}`);
+						return;
+					}
 
-				setNativeTheme(themeCode === 'light' || themeCode === 'dark' ? themeCode : null).then(() => {
-					setTheme(themeCode);
-					setLaunchConfProps(previous => ({...previous, theme: themeCode}));
-					void debug(`set theme to ${themeCode}`);
-				}).catch(error => {
-					void debug(`failed to set theme to auto: ${error}`);
-				});
+					try {
+						await setNativeTheme(themeCode === 'light' || themeCode === 'dark' ? themeCode : undefined);
+						setTheme(themeCode);
+						setLaunchConfProps(previous => ({...previous, theme: themeCode}));
+						void debug(`set theme to ${themeCode}`);
+					} catch (error) {
+						void debug(`failed to set theme to auto: ${error}`);
+					}
+				})();
 			}}
 		>
 			{themes.map(locale => <SelectItem

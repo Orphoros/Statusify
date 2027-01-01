@@ -31,20 +31,14 @@ type NumberValidation = {
 Validate number from a from input field
 
 Only min/max or length will be validated at a time
-@param t translation function
-@param t.t
-@param text number text to validate
-@param t.text
-@param t.min
-@param max maximum value (inclusive)
-@param min minimum value (inclusive)
-@param lengthMin minimum length of the number (inclusive)
-@param lengthMax maximum length of the number (inclusive)
-@param t.max
-@param t.minLength
-@param t.maxLength
-@param t.required
-@param required if true, text must not be empty
+@param t validation options
+@param t.t translation function
+@param t.text number text to validate
+@param t.min minimum value (inclusive)
+@param t.max maximum value (inclusive)
+@param t.minLength minimum length of the number (inclusive)
+@param t.maxLength maximum length of the number (inclusive)
+@param t.required if true, text must not be empty
 @returns FormValidation object
 @see FormValidation
 */
@@ -55,11 +49,11 @@ export const validateNumberInput = (({t, text, min, max, minLength, maxLength, r
 		error: false,
 		validation: 'valid',
 	};
-	if (!text && !required) {
+	if ((text === undefined || text === '') && !required) {
 		return defaultValidation;
 	}
 
-	if (!text && required) {
+	if ((text === undefined || text === '') && required) {
 		return {
 			text: t('lbl-error-required'),
 			color: 'danger',

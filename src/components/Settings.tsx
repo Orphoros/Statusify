@@ -51,10 +51,11 @@ export default function Settings() {
 							size='sm'
 							isSelected={launchConfProps.startAppOnLaunch}
 							onValueChange={
-								async enabled => {
-									setLaunchConfProps(previous => ({...previous, startAppOnLaunch: enabled}));
-									isEnabled()
-										.then(async sysStartEnabled => {
+								enabled => {
+									void (async () => {
+										setLaunchConfProps(previous => ({...previous, startAppOnLaunch: enabled}));
+										try {
+											const sysStartEnabled = await isEnabled();
 											try {
 												if (enabled && !sysStartEnabled) {
 													await enable();
@@ -66,10 +67,10 @@ export default function Settings() {
 											} catch {
 												void error('could set autostart with the system');
 											}
-										})
-										.catch(async () => {
+										} catch {
 											void error('could not get autostart status');
-										});
+										}
+									})();
 								}
 							}
 						>

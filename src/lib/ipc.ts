@@ -3,17 +3,17 @@ import {ask, message} from '@tauri-apps/plugin-dialog';
 import {debug} from '@tauri-apps/plugin-log';
 import {type TFunction} from 'i18next';
 import {
-	showButton,
-	showButton2,
-	showCurrentTime,
-	showDetails,
-	showGivenTime,
-	showLargeImage,
-	showLargeImageText,
-	showParty,
-	showSmallImage,
-	showSmallImageText,
-	showState,
+	shouldShowButton,
+	shouldShowButton2,
+	shouldShowCurrentTime,
+	shouldShowDetails,
+	shouldShowGivenTime,
+	shouldShowLargeImage,
+	shouldShowLargeImageText,
+	shouldShowParty,
+	shouldShowSmallImage,
+	shouldShowSmallImageText,
+	shouldShowState,
 } from './properties.js';
 import {type IpcProperties} from '@/types';
 
@@ -31,27 +31,27 @@ export async function didStartIpc(t: TFunction<'lib-rpc-handle'>, ipcProperties:
 
 	const buttons = [];
 
-	if (showButton(ipcProperties)) {
+	if (shouldShowButton(ipcProperties)) {
 		buttons.push([ipcProperties.buttonText, ipcProperties.buttonProtocol! + ipcProperties.buttonUrl]);
 	}
 
-	if (showButton2(ipcProperties)) {
+	if (shouldShowButton2(ipcProperties)) {
 		buttons.push([ipcProperties.button2Text, ipcProperties.button2Protocol! + ipcProperties.button2Url]);
 	}
 
-	const party = showParty(ipcProperties) ? [ipcProperties.partySize, ipcProperties.partyMax] : undefined;
-	const state = showState(ipcProperties) ? ipcProperties.state : undefined;
-	const details = showDetails(ipcProperties) ? ipcProperties.details : undefined;
-	const largeImage = showLargeImage(ipcProperties) ? ipcProperties.largeImage : undefined;
-	const largeImageText = showLargeImageText(ipcProperties) ? ipcProperties.largeImageTooltip : undefined;
-	const smallImage = showSmallImage(ipcProperties) ? ipcProperties.smallImage : undefined;
-	const smallImageText = showSmallImageText(ipcProperties) ? ipcProperties.smallImageTooltip : undefined;
+	const party = shouldShowParty(ipcProperties) ? [ipcProperties.partySize, ipcProperties.partyMax] : undefined;
+	const state = shouldShowState(ipcProperties) ? ipcProperties.state : undefined;
+	const details = shouldShowDetails(ipcProperties) ? ipcProperties.details : undefined;
+	const largeImage = shouldShowLargeImage(ipcProperties) ? ipcProperties.largeImage : undefined;
+	const largeImageText = shouldShowLargeImageText(ipcProperties) ? ipcProperties.largeImageTooltip : undefined;
+	const smallImage = shouldShowSmallImage(ipcProperties) ? ipcProperties.smallImage : undefined;
+	const smallImageText = shouldShowSmallImageText(ipcProperties) ? ipcProperties.smallImageTooltip : undefined;
 
 	let startTime: number | undefined;
 
-	if (showGivenTime(ipcProperties)) {
+	if (shouldShowGivenTime(ipcProperties)) {
 		startTime = ipcProperties.timeAsStart;
-	} else if (showCurrentTime(ipcProperties)) {
+	} else if (shouldShowCurrentTime(ipcProperties)) {
 		startTime = Date.now();
 	} else {
 		startTime = undefined;

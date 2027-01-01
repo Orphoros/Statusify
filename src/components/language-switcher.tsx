@@ -38,7 +38,7 @@ export default function LanguageSwitcher() {
 			}}
 		>
 			{locales
-				.sort()
+				.toSorted()
 				.map(locale => <SelectItem
 					key={locale}
 					startContent={

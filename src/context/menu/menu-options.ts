@@ -18,10 +18,8 @@ import {type IpcProperties} from '@/types';
 import {type Item} from '@/components/muda';
 
 export class MenuOptionBuilder {
-	private readonly options: Item[];
-	constructor(private readonly t: TFunction<'lib-ctx-menu'>, private readonly osType: OsType | undefined) {
-		this.options = [];
-	}
+	private readonly options: Item[] = [];
+	constructor(private readonly t: TFunction<'lib-ctx-menu'>, private readonly osType: OsType | undefined) {}
 
 	addSeparator(): this {
 		this.options.at(-1).isSeparator = true;
@@ -34,9 +32,9 @@ export class MenuOptionBuilder {
 			key: useId(),
 			disabled: false,
 			icon: faCut,
-			shortcut: this.osType! === 'macos' ? '⌘ X' : 'Ctrl X',
+			shortcut: this.osType === 'macos' ? '⌘ X' : 'Ctrl X',
 			onClick() {
-				if (text) {
+				if (text !== undefined && text !== '') {
 					void writeText(text);
 				}
 
@@ -54,9 +52,9 @@ export class MenuOptionBuilder {
 			key: useId(),
 			disabled: false,
 			icon: faCopy,
-			shortcut: this.osType! === 'macos' ? '⌘ C' : 'Ctrl C',
+			shortcut: this.osType === 'macos' ? '⌘ C' : 'Ctrl C',
 			onClick() {
-				if (text) {
+				if (text !== undefined && text !== '') {
 					void writeText(text);
 				}
 
@@ -74,7 +72,7 @@ export class MenuOptionBuilder {
 			key: useId(),
 			disabled: false,
 			icon: faPaste,
-			shortcut: this.osType! === 'macos' ? '⌘ V' : 'Ctrl V',
+			shortcut: this.osType === 'macos' ? '⌘ V' : 'Ctrl V',
 			onClick() {
 				if (callback) {
 					void readText().then(t => {
@@ -90,7 +88,7 @@ export class MenuOptionBuilder {
 		this.options.push({
 			label: this.t('lbl-open-browser'),
 			key: useId(),
-			disabled: !url,
+			disabled: (url ?? '') === '',
 			icon: faGlobe,
 			onClick() {
 				void invoke('open_url', {url: url!});
@@ -129,11 +127,12 @@ export class MenuOptionBuilder {
 		return this;
 	}
 
-	addStartIpc(t: TFunction<'lib-rpc-handle'>, isSessionRunning: boolean, setIsSessionRunning: React.Dispatch<React.SetStateAction<boolean>>, ipcProperties: IpcProperties, callback?: () => any): this {
+	addStartIpc(t: TFunction<'lib-rpc-handle'>, isSessionRunning: boolean, setIsSessionRunning: React.Dispatch<React.SetStateAction<boolean>>,
+		ipcProperties: IpcProperties, callback?: () => any): this {
 		this.options.push({
 			label: this.t('lbl-start'),
 			key: useId(),
-			disabled: isSessionRunning || !ipcProperties.id || !isFormCorrect(ipcProperties),
+			disabled: isSessionRunning || (ipcProperties.id ?? '') === '' || !isFormCorrect(ipcProperties),
 			icon: faPlay,
 			onClick() {
 				void didStartIpc(t, ipcProperties, true).then(isSuccess => {

@@ -247,11 +247,12 @@ export default function ImageOptionForm() {
 						}}
 					/>
 				</MudaContextMenu>
-				<Switch className='self-start mt-0' isSelected={ipcProps.smallImageTooltipEnabled} isDisabled={ipcProps.idError! || !ipcProps.largeImageEnabled || !ipcProps.smallImageEnabled} onValueChange={
-					enabled => {
-						setIpcProps(previous => ({...previous, smallImageTooltipEnabled: enabled}));
-					}
-				}/>
+				<Switch className='self-start mt-0' isSelected={ipcProps.smallImageTooltipEnabled}
+					isDisabled={ipcProps.idError! || !ipcProps.largeImageEnabled || !ipcProps.smallImageEnabled} onValueChange={
+						enabled => {
+							setIpcProps(previous => ({...previous, smallImageTooltipEnabled: enabled}));
+						}
+					}/>
 			</div>
 		</div>
 	);

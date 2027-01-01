@@ -8,7 +8,7 @@ export function hasStringContent(value: string): boolean {
 
 export function isIntegerString(value: string): boolean {
 	const text = value.trim();
-	return text.length > 0 && [...text].every(character => character >= '0' && character <= '9');
+	return /^\d+$/v.test(text);
 }
 
 export function isStringAtLength(value: string, length: number, maxLength?: number): boolean {

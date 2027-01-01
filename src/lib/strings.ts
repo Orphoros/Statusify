@@ -10,7 +10,7 @@ Check if a text contains any characters
 @returns true if text contains any non-whitespace characters
 */
 export function hasText(text: string | undefined): boolean {
-	return isDefined(text) ? hasStringContent(text!) : false;
+	return isDefined(text) && hasStringContent(text!);
 }
 
 /**
@@ -19,7 +19,7 @@ Check if a text contains any unicode characters
 @returns true if text contains any unicode characters
 */
 export function hasUnicode(text: string): boolean {
-	return /[^\u0000-\u00FF]/.test(text);
+	return /[\u{100}-\u{10FFFF}]/v.test(text);
 }
 
 /**
@@ -43,12 +43,10 @@ type StringValidation = {
 
 /**
 Validate text from a from input field
-@param t translation function
-@param t.t
-@param prop text to validate
-@param t.prop
-@param t.maxStrLength
-@param maxStrLength maximum length of the string (inclusive)
+@param t validation options
+@param t.t translation function
+@param t.prop text to validate
+@param t.maxStrLength maximum length of the string (inclusive)
 @returns FormValidation object
 @see FormValidation
 */
@@ -59,7 +57,7 @@ export const validateTextInput = (({t, prop, maxStrLength}: StringValidation) =>
 		error: false,
 		validation: 'valid',
 	};
-	if (!prop) {
+	if (prop === undefined || prop === '') {
 		return defaultValidation;
 	}
 
@@ -86,9 +84,8 @@ export const validateTextInput = (({t, prop, maxStrLength}: StringValidation) =>
 
 /**
 Check if a given text is a valid URL
-@param prop text to validate
-@param t
-@param property
+@param t translation function
+@param property text to validate
 @returns FormValidation object
 @see FormValidation
 */
@@ -99,12 +96,12 @@ export const validateUrlInput = ((t: TFunction<'lib-str-validator'>, property: s
 		error: false,
 		validation: 'valid',
 	};
-	if (!property) {
+	if (property === undefined || property === '') {
 		return defaultValidation;
 	}
 
 	// Check string if it contains a domain name and a tld, where protocol is not allowed
-	const urlRegex = /^[\w#%+\-.:=@\\~]{1,256}\.[()0-9a-z]{1,6}\b([\w#%&()+\-:@\\./=?~]*)/i;
+	const urlRegex = /^[\w#%+\-.:=@\\~]{1,256}\.[\(\)0-9a-z]{1,6}\b[\w#%&\(\)+\-.\/:=?@\\~]*/iv;
 
 	if (!urlRegex.test(property)) {
 		return {

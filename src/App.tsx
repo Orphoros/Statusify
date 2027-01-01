@@ -16,7 +16,7 @@ import {setTheme as setNativeTheme} from '@tauri-apps/api/app';
 import {ThemeProvider as NextThemesProvider} from 'next-themes';
 import {systemLocale} from '@/system-locale';
 import {ErrorView, LoadingView, MainView} from '@/views';
-import {startIpc} from '@/lib';
+import {didStartIpc} from '@/lib';
 import {useTauriContext} from '@/context';
 
 function App() {
@@ -37,14 +37,14 @@ function App() {
 	};
 
 	const disableDefaultContextMenu = () => {
-		globalThis.addEventListener('contextmenu', e => {
-			e.preventDefault();
-		}, {capture: false});
+		const preventContextMenu = (event: Event) => {
+			event.preventDefault();
+		};
+
+		globalThis.addEventListener('contextmenu', preventContextMenu, {capture: false});
 
 		return () => {
-			globalThis.removeEventListener('contextmenu', e => {
-				e.preventDefault();
-			}, false);
+			globalThis.removeEventListener('contextmenu', preventContextMenu, false);
 		};
 	};
 
@@ -81,8 +81,8 @@ function App() {
 					setAppError('locale_not_initialized');
 				}
 
-				const rpcHandlerTranslator = i18n.getFixedT('lib-rpc-handle');
-				const isSuccess = await startIpc(rpcHandlerTranslator, ipcProps, true);
+				const rpcHandlerTranslator = i18n.getFixedT(i18n.language, 'lib-rpc-handle');
+				const isSuccess = await didStartIpc(rpcHandlerTranslator, ipcProps, true);
 				if (isSuccess) {
 					setIsSessionRunning(true);
 					void info('ipc started on launch');
@@ -106,12 +106,16 @@ function App() {
 			const resolvedLocaleFiles = await Promise.all(localeFileListContent.split(newLine).filter(file => file !== '')
 				.map(async locale => resolveResource(await join('locales', locale.trim()))));
 
-			const localeFileContents = await Promise.all(resolvedLocaleFiles.map(async file => readTextFile(file).catch(error_ => {
-				void error(`failed to read locale file: ${error_}`);
-				return '';
-			})));
+			const localeFileContents = await Promise.all(resolvedLocaleFiles.map(async file => {
+				try {
+					return await readTextFile(file);
+				} catch (error_) {
+					void error(`failed to read locale file: ${error_}`);
+					return '';
+				}
+			}));
 
-			const resources: Resource = (await Promise.all(localeFileContents.map(async (content: string, index: number) => {
+			const localeResources = await Promise.all(localeFileContents.map(async (content: string, index: number) => {
 				const localeFileName = await basename(resolvedLocaleFiles[index]);
 				const locale = localeFileName.replace('.json', '');
 				if (locale === undefined) {
@@ -137,62 +141,66 @@ function App() {
 					void error(`could not parse locale file '${resolvedLocaleFiles[index]}': ${error_}`);
 					return {} satisfies Resource;
 				}
-			}))).reduce<Resource>((accumulator: Resource, value: Resource) => ({...accumulator, ...value}), {});
+			}));
+			const resources: Resource = {};
+			for (const resource of localeResources) {
+				Object.assign(resources, resource);
+			}
 
 			resources.en = systemLocale;
 
 			void debug(`loaded {${Object.keys(resources).join(', ')}} locales`);
 
 			const osLocale = await sysLocale();
-			if (osLocale) {
-				void debug(`system locale: ${osLocale} - ${localeCode.getLanguageCode(osLocale)}`);
-			} else {
+			if (osLocale === undefined || osLocale === null || osLocale === '') {
 				void warn('could not determine system locale');
+			} else {
+				void debug(`system locale: ${osLocale} - ${localeCode.getLanguageCode(osLocale)}`);
 			}
 
 			const preferredLocale = launchConfProps.locale ?? 'en-US';
 
-			i18n
-				.use(initReactI18next)
-				.init({
-					resources,
-					lng: localeCode.getLanguageCode(preferredLocale),
-					fallbackLng: 'en',
-					interpolation: {
-						escapeValue: false,
-					},
-				})
-				.then(() => {
-					void info('i18n initialized');
-					setAppReady(true);
-					setAppError(undefined);
-				})
-				.catch(error_ => {
-					void error(`failed to initialize i18n: ${error_}`);
-				});
+			try {
+				await i18n
+					.use(initReactI18next)
+					.init({
+						resources,
+						lng: localeCode.getLanguageCode(preferredLocale),
+						fallbackLng: 'en',
+						interpolation: {
+							escapeValue: false,
+						},
+					});
+				void info('i18n initialized');
+				setAppReady(true);
+				setAppError(undefined);
+			} catch (error_) {
+				void error(`failed to initialize i18n: ${error_}`);
+			}
 		} catch (error_) {
 			void error(`could not initialize locales: ${error_}`);
 			setAppError('locale_init_failed');
 		}
 	};
 
-	const initTheme = () => {
+	const initTheme = async () => {
 		if (osType !== 'macos') {
 			return;
 		}
 
 		const themeCode = launchConfProps.theme ?? 'system';
 
-		setNativeTheme(themeCode === 'light' || themeCode === 'dark' ? themeCode : null).then(() => {
+		try {
+			await setNativeTheme(themeCode === 'light' || themeCode === 'dark' ? themeCode : undefined);
 			void debug(`set theme to ${themeCode}`);
-		}).catch(error_ => {
+		} catch (error_) {
 			void debug(`failed to set theme to auto: ${error_}`);
-		});
+		}
 	};
 
 	useLayoutEffect(() => {
 		(async () => {
-			initTheme();
+			void initTheme();
 
 			void initializeLocales();
 

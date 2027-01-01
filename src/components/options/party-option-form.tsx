@@ -41,11 +41,12 @@ export default function PartyOptionForm() {
 							setIpcProps(previous => ({...previous, partySize: 1}));
 						})
 						.addPaste(text => {
-							if (!text || Number.isNaN(parseInt(text, 10))) {
+							const parsed = Number(/^[+\-]?\d+/v.exec(text?.trimStart() ?? '')?.[0]);
+							if (Number.isNaN(parsed)) {
 								return;
 							}
 
-							setIpcProps(previous => ({...previous, partySize: parseInt(text, 10)}));
+							setIpcProps(previous => ({...previous, partySize: parsed}));
 						})
 						.addSeparator()
 						.addToggleDisableOption(() => {
@@ -85,11 +86,12 @@ export default function PartyOptionForm() {
 							setIpcProps(previous => ({...previous, partyMax: 1}));
 						})
 						.addPaste(text => {
-							if (!text || Number.isNaN(parseInt(text, 10))) {
+							const parsed = Number(/^[+\-]?\d+/v.exec(text?.trimStart() ?? '')?.[0]);
+							if (Number.isNaN(parsed)) {
 								return;
 							}
 
-							setIpcProps(previous => ({...previous, partyMax: parseInt(text, 10)}));
+							setIpcProps(previous => ({...previous, partyMax: parsed}));
 						})
 						.addSeparator()
 						.addToggleDisableOption(() => {
