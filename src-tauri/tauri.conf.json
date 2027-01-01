@@ -39,7 +39,7 @@
       "id": "main-tray",
       "iconPath": "icons/tray.png",
       "iconIsTemplate": true,
-      "title": "Statusify"
+      "tooltip": "Statusify"
     }
   },
   "bundle": {
