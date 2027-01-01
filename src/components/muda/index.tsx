@@ -1,4 +1,4 @@
-export {default as MudaMantle} from './MudaMantle';
-export {default as MudaTitlebar} from './MudaTitlebar';
-export {default as MudaContextMenu} from './CtxMenu';
-export {type Item} from './CtxMenu';
+export {default as MudaMantle} from './muda-mantle.js';
+export {default as MudaTitlebar} from './muda-titlebar.js';
+export {default as MudaContextMenu} from './context-menu.js';
+export {type Item} from './context-menu.js';

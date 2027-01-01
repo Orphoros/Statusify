@@ -9,29 +9,26 @@ static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
 use discord_rich_presence::activity::Party;
 use discord_rich_presence::{activity, DiscordIpc, DiscordIpcClient};
 use log::{debug, error, info, trace, warn};
-use serde_json::Value;
-#[cfg(target_os = "macos")]
-use tauri_plugin_trafficlights_positioner::WindowExt as _;
 use std::env;
 use std::sync::Mutex;
 use sysinfo::{Pid, ProcessExt, System, SystemExt};
-use tauri::{
-    AppHandle, CustomMenuItem, SystemTray, SystemTrayEvent, SystemTrayMenu, SystemTrayMenuItem, Wry
-};
+use tauri::{AppHandle, Emitter, Manager, State, Wry};
+use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
+#[cfg(not(target_os = "macos"))]
+use tauri::tray::{MouseButton, MouseButtonState, TrayIconEvent};
 #[cfg(target_os = "macos")]
-use tauri::LogicalPosition;
-use tauri::{Manager, State};
+type StopMenuItem = tauri::menu::IconMenuItem<Wry>;
+#[cfg(not(target_os = "macos"))]
+type StopMenuItem = MenuItem<Wry>;
 use tauri_plugin_autostart::MacosLauncher;
-use tauri_plugin_log::LogTarget;
-use tauri_plugin_store::{with_store, StoreCollection};
+use tauri_plugin_log::{Target, TargetKind};
+use tauri_plugin_store::StoreExt;
 use tauri_plugin_window_state::{AppHandleExt, StateFlags, WindowExt};
 use webbrowser::{open_browser, Browser};
 
 #[cfg(target_os = "macos")]
 use window_vibrancy::{apply_vibrancy, NSVisualEffectMaterial};
 
-#[cfg(target_os = "windows")]
-use window_shadows::set_shadow;
 
 #[derive(Clone, serde::Serialize)]
 struct RpcStatePayload {
@@ -52,6 +49,7 @@ const VERSION: &str = env!("CARGO_PKG_VERSION");
 #[tauri::command(rename_all = "camelCase")]
 fn start_rpc(
     id: &str,
+    name: Option<&str>,
     state: Option<&str>,
     start_time: Option<i64>,
     party: Option<(i32, i32)>,
@@ -65,15 +63,16 @@ fn start_rpc(
     app_handle: AppHandle,
 ) -> Result<(), u8> {
     info!("called rpc start command");
+    let name = name.map(str::trim).filter(|name| !name.is_empty());
+    if name.is_some_and(|name| name.encode_utf16().count() > 20) {
+        return Err(104);
+    }
     debug!("received ipc command params: id: {}, state: {:?}, start_time: {:?}, party: {:?}, buttons: {:?}, details: {:?}, large_image: {:?}, large_image_text: {:?}, small_image: {:?}, small_image_text: {:?}", id, state, start_time, party, buttons, details, large_image, large_image_text, small_image, small_image_text);
 
     let mut client = client_state.0.lock().unwrap();
 
     debug!("got client lock, creating new IPC client for Discord");
-    *client = DiscordIpcClient::new(id).map_err(|e| {
-        error!("could not initiate new ipc client with id {}: {}", id, e);
-        return 101;
-    })?;
+    *client = DiscordIpcClient::new(id);
 
     debug!("establishing IPC");
     client.connect().map_err(|e| {
@@ -82,6 +81,9 @@ fn start_rpc(
     })?;
 
     let mut activity = activity::Activity::new();
+    if let Some(name) = name {
+        activity = activity.name(name);
+    }
 
     if let Some(state) = state {
         activity = activity.state(state);
@@ -141,8 +143,7 @@ fn start_rpc(
     debug!("ipc recv: {:?}", result);
 
     app_handle
-        .tray_handle()
-        .get_item("stop")
+        .state::<StopMenuItem>()
         .set_enabled(true)
         .unwrap();
 
@@ -190,7 +191,7 @@ fn stop_rpc(
 ) -> Result<(), u8> {
     info!("called rpc stop command");
 
-    let stop = app_handle.tray_handle().get_item("stop");
+    let stop = app_handle.state::<StopMenuItem>();
     stop.set_enabled(false).unwrap();
 
     info!("checking if Discord is available");
@@ -212,14 +213,14 @@ fn stop_rpc(
 }
 
 #[tauri::command]
-fn show_main_window(window: tauri::Window) {
-    let main_window = window.get_window("main").unwrap();
+fn show_main_window(window: tauri::WebviewWindow) {
+    let main_window = window.get_webview_window("main").unwrap();
 
     #[cfg(not(target_os = "macos"))]
     main_window.set_decorations(false).unwrap();
 
     #[cfg(target_os = "windows")]
-    set_shadow(&window, true).unwrap();
+    main_window.set_shadow(true).unwrap();
 
     main_window.show().unwrap();
 
@@ -249,57 +250,58 @@ fn open_url(url: &str) {
     }
 }
 
+async fn check_for_updates(app: AppHandle) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+    use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
+    use tauri_plugin_updater::UpdaterExt;
+    if let Some(update) = app.updater()?.check().await? {
+        let app_name = &app.package_info().name;
+        let question = format!("{} {} is now available -- you have {}.\n\nWould you like to install it now?\n\nRelease Notes:\n{}",
+            app_name, update.version, update.current_version, update.body.as_deref().unwrap_or(""));
+        if !app.dialog().message(question)
+            .title(format!("A new version of {} is available! ", app_name))
+            .buttons(MessageDialogButtons::YesNo).blocking_show() {
+            return Ok(());
+        }
+        update.download_and_install(|_, _| {}, || {}).await?;
+        #[cfg(target_os = "linux")]
+        app.restart();
+        #[cfg(target_os = "macos")]
+        if app.dialog().message("The installation was successful, do you want to restart the application now?")
+            .title("Ready to Restart").buttons(MessageDialogButtons::YesNo).blocking_show() {
+            app.restart();
+        }
+    }
+    Ok(())
+}
+
 fn main() {
-    let client = DiscordIpcClient::new("-1").unwrap();
-    let mut ctx = tauri::generate_context!();
-
-    #[cfg(target_os = "macos")]
-    let quit =
-        CustomMenuItem::new("quit".to_string(), "Quit Statusify").accelerator("CmdOrControl+Q");
-
-    #[cfg(not(target_os = "macos"))]
-    let quit = CustomMenuItem::new("quit".to_string(), "Quit Statusify");
-
-    let visibility = CustomMenuItem::new("visibility".to_string(), "Show / hide");
-
-    #[cfg(target_os = "macos")]
-    let stop = CustomMenuItem::new("stop".to_string(), "Stop RPC")
-        .disabled()
-        .native_image(tauri::NativeImage::StopProgress);
-
-    #[cfg(not(target_os = "macos"))]
-    let stop = CustomMenuItem::new("stop".to_string(), "Stop RPC").disabled();
-
-    let tray_menu = SystemTrayMenu::new()
-        .add_item(stop)
-        .add_native_item(SystemTrayMenuItem::Separator)
-        .add_item(visibility)
-        .add_native_item(SystemTrayMenuItem::Separator)
-        .add_item(quit);
-
-    #[cfg(not(target_os = "windows"))]
-    let tray = SystemTray::new().with_menu(tray_menu);
-
-    #[cfg(target_os = "windows")]
-    let tray = SystemTray::new()
-        .with_menu(tray_menu)
-        .with_tooltip("Statusify");
+    let client = DiscordIpcClient::new("-1");
+    let ctx = tauri::generate_context!();
 
     tauri::Builder::default()
-        .system_tray(tray)
-        .on_window_event(|event| match event.event() {
+        .plugin(tauri_plugin_single_instance::init(|app, argv, cwd| {
+            debug!("instance: {}, {argv:?}, {cwd}", app.package_info().name);
+            app.emit("single-instance", SingleInstancePayload { args: argv, cwd })
+                .unwrap();
+            let window = app.get_webview_window("main").unwrap();
+            if !window.is_visible().unwrap() {
+                show_main_window(window);
+            } else {
+                window.set_focus().unwrap();
+            }
+        }))
+        .on_window_event(|window, event| match event {
             tauri::WindowEvent::CloseRequested { api, .. } => {
-                event
-                    .window()
+                window
                     .app_handle()
                     .save_window_state(StateFlags::all())
                     .unwrap();
 
                 #[cfg(not(target_os = "macos"))]
-                event.window().hide().unwrap();
+                window.hide().unwrap();
 
                 #[cfg(target_os = "macos")]
-                tauri::AppHandle::hide(&event.window().app_handle()).unwrap();
+                tauri::AppHandle::hide(window.app_handle()).unwrap();
 
                 api.prevent_close();
             }
@@ -309,55 +311,44 @@ fn main() {
         .manage(SysInfo(Mutex::new(System::new())))
         .manage(DiscordPid(Mutex::new(None)))
         .plugin(tauri_plugin_store::Builder::default().build())
-        .plugin(tauri_plugin_theme::init(ctx.config_mut()))
         .plugin(tauri_plugin_autostart::init(
             MacosLauncher::LaunchAgent,
             None,
         ))
-        .plugin(tauri_plugin_single_instance::init(|app, argv, cwd| {
-            debug!("instance: {}, {argv:?}, {cwd}", app.package_info().name);
-            app.emit_all("single-instance", SingleInstancePayload { args: argv, cwd })
-                .unwrap();
-            let window = app.get_window("main").unwrap();
-            if !window.is_visible().unwrap() {
-                show_main_window(window);
-            } else {
-                window.set_focus().unwrap();
-            }
-        }))
+        .plugin(tauri_plugin_os::init())
+        .plugin(tauri_plugin_fs::init())
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_clipboard_manager::init())
+        .plugin(tauri_plugin_shell::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
+            let quit = MenuItem::with_id(app, "quit", "Quit Statusify", true,
+                if cfg!(target_os = "macos") { Some("CmdOrControl+Q") } else { None })?;
+            let visibility = MenuItem::with_id(app, "visibility", "Show / hide", true, None::<&str>)?;
+            #[cfg(target_os = "macos")]
+            let stop = StopMenuItem::with_id_and_native_icon(app, "stop", "Stop RPC", false,
+                Some(tauri::menu::NativeIcon::StopProgress), None::<&str>)?;
+            #[cfg(not(target_os = "macos"))]
+            let stop = StopMenuItem::with_id(app, "stop", "Stop RPC", false, None::<&str>)?;
+            let separator1 = PredefinedMenuItem::separator(app)?;
+            let separator2 = PredefinedMenuItem::separator(app)?;
+            let tray_menu = Menu::with_items(app, &[&stop, &separator1, &visibility, &separator2, &quit])?;
+            let tray = app.tray_by_id("main-tray").expect("configured tray icon");
+            tray.set_menu(Some(tray_menu))?;
+            #[cfg(target_os = "windows")]
+            {
+                tray.set_show_menu_on_left_click(false)?;
+                tray.set_tooltip(Some("Statusify"))?;
+            }
+            app.manage(stop);
             let store_path = dirs::config_dir().expect("failed to get config dir");
-
-            let stores = app.state::<StoreCollection<Wry>>();
-
-            let log_level_conf: String = with_store(
-                app.app_handle(),
-                stores,
-                store_path
-                    .join("com.orphoros.statusify")
-                    .join("launch.conf"),
-                |store| {
-                    let value: &Value = match store.get("launchOption") {
-                        Some(value) => value,
-                        None => return Ok("".to_string()),
-                    };
-
-                    debug!("launchOption: {}", value);
-
-                    let locale = match value.get("logLevel") {
-                        Some(locale) => match locale.as_str() {
-                            Some(locale) => locale.to_string(),
-                            None => return Ok("".to_string()),
-                        },
-                        None => return Ok("".to_string()),
-                    };
-
-                    debug!("logLevel: {}", locale);
-                    return Ok(locale.clone());
-                },
-            )
-            .unwrap_or("".to_string());
-
+            let store = app.store_builder("launch.conf").disable_auto_save().build();
+            let launch_option = store.ok().and_then(|store| store.get("launchOption"))
+                .or_else(|| app.store_builder(store_path.join("com.orphoros.statusify").join("launch.conf"))
+                    .disable_auto_save().build().ok().and_then(|store| store.get("launchOption")));
+            let log_level_conf = launch_option.as_ref()
+                .and_then(|value| value.get("logLevel"))
+                .and_then(|value| value.as_str()).unwrap_or_default().to_string();
             let log_level = match log_level_conf.as_str() {
                 "off" => log::LevelFilter::Off,
                 "trace" => log::LevelFilter::Trace,
@@ -368,10 +359,10 @@ fn main() {
                 _ => log::LevelFilter::Debug,
             };
 
-            let _ = app.app_handle().plugin(
+            let _ = app.handle().plugin(
                 tauri_plugin_log::Builder::default()
                     .level(log_level)
-                    .targets([LogTarget::Stdout, LogTarget::LogDir])
+                    .targets([Target::new(TargetKind::Stdout), Target::new(TargetKind::LogDir { file_name: None })])
                     .format(|callback, message, record| {
                         let format = time::format_description::parse(
                             "[[[year]-[month]-[day]][[[hour]:[minute]:[second]]",
@@ -397,15 +388,21 @@ fn main() {
 
             #[cfg(target_os = "macos")]
             {
-                let main_window = app.get_window("main").unwrap();
+                let main_window = app.get_webview_window("main").unwrap();
                 apply_vibrancy(&main_window, NSVisualEffectMaterial::Sidebar, None, None)
                     .unwrap_or_else(|_| {
                         error!("unsupported platform! 'apply_vibrancy' is only supported on macOS");
                         std::process::exit(1);
                     });
                 
-                let _ = main_window.setup_traffic_lights_inset(LogicalPosition::new(20.0, 24.0));
             }
+
+            let handle = app.handle().clone();
+            tauri::async_runtime::spawn(async move {
+                if let Err(e) = check_for_updates(handle).await {
+                    warn!("update check failed: {}", e);
+                }
+            });
 
             Ok(())
         })
@@ -424,57 +421,57 @@ fn main() {
                         | tauri_plugin_window_state::StateFlags::POSITION
                         | tauri_plugin_window_state::StateFlags::SIZE,
                 )
-                .with_denylist(&["main"])
+                .skip_initial_state("main")
                 .build(),
         )
-        .on_system_tray_event(|app, event| match event {
+        .on_tray_icon_event(|_app, _event| {
             #[cfg(not(target_os = "macos"))]
-            SystemTrayEvent::LeftClick { .. } => {
-                let window = app.get_window("main").unwrap();
+            if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = _event {
+                let app = _app;
+                let window = app.get_webview_window("main").unwrap();
                 if !window.is_visible().unwrap() {
                     show_main_window(window);
                 } else {
                     window.set_focus().unwrap();
                 }
             }
-            SystemTrayEvent::MenuItemClick { id, .. } => match id.as_str() {
-                "stop" => {
-                    let client_state = app.state::<DiscordClient>();
-                    let system_state = app.state::<SysInfo>();
-                    let discord_pid_state = app.state::<DiscordPid>();
+        })
+        .on_menu_event(|app, event| match event.id().as_ref() {
+            "stop" => {
+                let client_state = app.state::<DiscordClient>();
+                let system_state = app.state::<SysInfo>();
+                let discord_pid_state = app.state::<DiscordPid>();
 
-                    let _ = stop_rpc(
-                        client_state,
-                        system_state,
-                        discord_pid_state,
-                        app.app_handle(),
-                    );
+                let _ = stop_rpc(
+                    client_state,
+                    system_state,
+                    discord_pid_state,
+                    app.clone(),
+                );
 
-                    app.emit_all("rpc-running-change", RpcStatePayload { running: false })
-                        .unwrap();
-                }
-                "quit" => {
-                    app.get_window("main")
-                        .unwrap()
-                        .app_handle()
-                        .save_window_state(StateFlags::all())
-                        .unwrap();
-                    app.exit(0);
-                }
-                "visibility" => {
-                    let window = app.get_window("main").unwrap();
-                    if window.is_visible().unwrap() {
-                        #[cfg(not(target_os = "macos"))]
-                        window.hide().unwrap();
+                app.emit("rpc-running-change", RpcStatePayload { running: false })
+                    .unwrap();
+            }
+            "quit" => {
+                app.get_webview_window("main")
+                    .unwrap()
+                    .app_handle()
+                    .save_window_state(StateFlags::all())
+                    .unwrap();
+                app.exit(0);
+            }
+            "visibility" => {
+                let window = app.get_webview_window("main").unwrap();
+                if window.is_visible().unwrap() {
+                    #[cfg(not(target_os = "macos"))]
+                    window.hide().unwrap();
 
-                        #[cfg(target_os = "macos")]
-                        tauri::AppHandle::hide(&window.app_handle()).unwrap();
-                    } else {
-                        show_main_window(window);
-                    }
+                    #[cfg(target_os = "macos")]
+                    tauri::AppHandle::hide(window.app_handle()).unwrap();
+                } else {
+                    show_main_window(window);
                 }
-                _ => {}
-            },
+            }
             _ => {}
         })
         .run(ctx)

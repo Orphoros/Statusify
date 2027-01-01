@@ -1,1 +1,1 @@
-export * from './MenuOptions';
+export * from './menu-options.js';

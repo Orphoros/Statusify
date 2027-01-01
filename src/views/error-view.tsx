@@ -4,7 +4,7 @@ import {faCircleExclamation} from '@fortawesome/free-solid-svg-icons';
 import {MudaMantle, MudaTitlebar} from '@/components/muda';
 import {useTauriContext} from '@/context';
 
-function ErrorView({error}: {error?: string}) {
+function ErrorView({error = 'unknown'}: {error?: string}) {
 	const {osType} = useTauriContext();
 
 	return (
@@ -18,7 +18,7 @@ function ErrorView({error}: {error?: string}) {
 						<p className='mt-3 text-xl text-default-400' data-tauri-drag-region>Statusify encountered a fatal error and can no longer operate. Restart the application.</p>
 						<p className='text-xl text-default-400' data-tauri-drag-region>For detailed information, check the logs. If the problem persists, try reinstalling the software.</p>
 						<p className='text-xl text-default-400' data-tauri-drag-region></p>
-						<p className='mt-5 text-lg text-default-300 uppercase' data-tauri-drag-region>error: {error ?? 'unknown'}</p>
+						<p className='mt-5 text-lg text-default-300 uppercase' data-tauri-drag-region>error: {error}</p>
 					</div>
 				</div>
 			</div>

@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [0.1.0] - TBD
+
+### Added
+
+- Added the option to provide an app name via the application itself
+
+### Changed
+
+- Migrated from Tauri v1 to Tauri v2
+
 ## [0.0.16] - 2025-03-28
 
 ### Added

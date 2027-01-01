@@ -1,18 +1,18 @@
-import {type LaunchConfProps, type IpcProps} from '@/types';
-import {type OsType} from '@tauri-apps/api/os';
+import {type OsType} from '@tauri-apps/plugin-os';
 import React, {use} from 'react';
-import {warn} from 'tauri-plugin-log-api';
+import {warn} from '@tauri-apps/plugin-log';
+import {type LaunchConfigProperties, type IpcProperties} from '@/types';
 
 export type TauriContextType = {
 	isSessionRunning: boolean;
-	ipcProps: IpcProps;
-	launchConfProps: LaunchConfProps;
+	ipcProps: IpcProperties;
+	launchConfProps: LaunchConfigProperties;
 	showVibrancy: boolean;
 	osType: OsType | undefined;
 	locales: string[];
 	setIsSessionRunning: React.Dispatch<React.SetStateAction<boolean>>;
-	setIpcProps: React.Dispatch<React.SetStateAction<IpcProps>>;
-	setLaunchConfProps: React.Dispatch<React.SetStateAction<LaunchConfProps>>;
+	setIpcProps: React.Dispatch<React.SetStateAction<IpcProperties>>;
+	setLaunchConfProps: React.Dispatch<React.SetStateAction<LaunchConfigProperties>>;
 };
 
 export const TauriContext = React.createContext<TauriContextType>({

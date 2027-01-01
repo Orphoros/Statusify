@@ -1,21 +1,23 @@
 import React, {useLayoutEffect, useState} from 'react';
 import {
-	debug, error, info,
+	debug,
+	error,
+	info,
 	warn,
-} from 'tauri-plugin-log-api';
-import {useTauriContext} from '@/context';
-import {startIpc} from '@/lib';
+} from '@tauri-apps/plugin-log';
 import {listen} from '@tauri-apps/api/event';
 import {basename, join, resolveResource} from '@tauri-apps/api/path';
 import i18n, {type Resource} from 'i18next';
 import {initReactI18next} from 'react-i18next';
-import {ErrorView, LoadingView, MainView} from '@/views';
-import {readTextFile} from '@tauri-apps/api/fs';
+import {readTextFile} from '@tauri-apps/plugin-fs';
 import localeCode from 'locale-code';
-import {systemLocale} from '@/systemLocale';
-import {locale as sysLocale} from '@tauri-apps/api/os';
-import {invoke} from '@tauri-apps/api';
+import {locale as sysLocale} from '@tauri-apps/plugin-os';
+import {setTheme as setNativeTheme} from '@tauri-apps/api/app';
 import {ThemeProvider as NextThemesProvider} from 'next-themes';
+import {systemLocale} from '@/system-locale';
+import {ErrorView, LoadingView, MainView} from '@/views';
+import {didStartIpc} from '@/lib';
+import {useTauriContext} from '@/context';
 
 function App() {
 	const {ipcProps, setIpcProps, launchConfProps, setIsSessionRunning, osType} = useTauriContext();
@@ -23,49 +25,51 @@ function App() {
 	const [appError, setAppError] = useState<string | undefined>(undefined);
 
 	const registerHandlers = () => {
-		window.addEventListener('error', event => {
+		globalThis.addEventListener('error', event => {
 			void error(`fatal unhandled error: ${event.message}`);
 			setAppError('unhandled_error');
 		});
 
-		window.addEventListener('unhandledrejection', (event: PromiseRejectionEvent) => {
+		globalThis.addEventListener('unhandledrejection', (event: PromiseRejectionEvent) => {
 			void error(`fatal unhandled promise rejection: ${event.reason}`);
 			setAppError('unhandled_promise_rejection');
 		});
 	};
 
 	const disableDefaultContextMenu = () => {
-		window.addEventListener('contextmenu', e => {
-			e.preventDefault();
-		}, false);
+		const preventContextMenu = (event: Event) => {
+			event.preventDefault();
+		};
+
+		globalThis.addEventListener('contextmenu', preventContextMenu, {capture: false});
 
 		return () => {
-			window.removeEventListener('contextmenu', e => {
-				e.preventDefault();
-			}, false);
+			globalThis.removeEventListener('contextmenu', preventContextMenu, false);
 		};
 	};
 
 	const correctIpcTime = () => {
-		if (ipcProps.timeAsStart !== undefined) {
-			const startTime = new Date(ipcProps.timeAsStart);
-			const today = new Date();
-			const oneDayDurationMil = 86400000;
-
-			if (startTime.getTime() < today.getTime() - oneDayDurationMil) {
-				startTime.setUTCFullYear(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
-				void debug(`corrected cached ipc date to ${startTime.toUTCString()}`);
-			}
-
-			if (startTime.getTime() > today.getTime()) {
-				startTime.setDate(startTime.getDate() - 1);
-				void debug(`corrected cached ipc time to ${startTime.toUTCString()} to prevent future date`);
-			}
-
-			void debug(`setting ipc time to ${startTime.toUTCString()}`);
-
-			setIpcProps(prev => ({...prev, timeAsStart: startTime.getTime()}));
+		if (ipcProps.timeAsStart === undefined) {
+			return;
 		}
+
+		const startTime = new Date(ipcProps.timeAsStart);
+		const today = new Date();
+		const oneDayDurationMil = 86_400_000;
+
+		if (startTime.getTime() < today.getTime() - oneDayDurationMil) {
+			startTime.setUTCFullYear(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
+			void debug(`corrected cached ipc date to ${startTime.toUTCString()}`);
+		}
+
+		if (startTime.getTime() > today.getTime()) {
+			startTime.setDate(startTime.getDate() - 1);
+			void debug(`corrected cached ipc time to ${startTime.toUTCString()} to prevent future date`);
+		}
+
+		void debug(`setting ipc time to ${startTime.toUTCString()}`);
+
+		setIpcProps(previous => ({...previous, timeAsStart: startTime.getTime()}));
 	};
 
 	const initIpcOnLaunch = async () => {
@@ -77,8 +81,8 @@ function App() {
 					setAppError('locale_not_initialized');
 				}
 
-				const rpcHandlerTranslator = i18n.getFixedT('lib-rpc-handle');
-				const isSuccess = await startIpc(rpcHandlerTranslator, ipcProps, true);
+				const rpcHandlerTranslator = i18n.getFixedT(i18n.language, 'lib-rpc-handle');
+				const isSuccess = await didStartIpc(rpcHandlerTranslator, ipcProps, true);
 				if (isSuccess) {
 					setIsSessionRunning(true);
 					void info('ipc started on launch');
@@ -86,7 +90,7 @@ function App() {
 					void error('failed to start ipc on launch');
 				}
 			}
-		} catch (e) {
+		} catch {
 			void error('failed to call startIpc on launch');
 		} finally {
 			void debug('ipc on launch finalized');
@@ -95,19 +99,23 @@ function App() {
 
 	const initializeLocales = async () => {
 		try {
-			const newLine = osType === 'Windows_NT' ? '\r\n' : '\n';
+			const newLine = osType === 'windows' ? '\r\n' : '\n';
 			const manifestPath = await join('locales', 'Manifest.txt');
 			const localeFileList = await resolveResource(manifestPath);
 			const localeFileListContent = await readTextFile(localeFileList);
 			const resolvedLocaleFiles = await Promise.all(localeFileListContent.split(newLine).filter(file => file !== '')
 				.map(async locale => resolveResource(await join('locales', locale.trim()))));
 
-			const localeFileContents = await Promise.all(resolvedLocaleFiles.map(async file => readTextFile(file).catch(e => {
-				void error(`failed to read locale file: ${e}`);
-				return '';
-			})));
+			const localeFileContents = await Promise.all(resolvedLocaleFiles.map(async file => {
+				try {
+					return await readTextFile(file);
+				} catch (error_) {
+					void error(`failed to read locale file: ${error_}`);
+					return '';
+				}
+			}));
 
-			const resources: Resource = (await Promise.all(localeFileContents.map(async (content: string, index: number) => {
+			const localeResources = await Promise.all(localeFileContents.map(async (content: string, index: number) => {
 				const localeFileName = await basename(resolvedLocaleFiles[index]);
 				const locale = localeFileName.replace('.json', '');
 				if (locale === undefined) {
@@ -129,68 +137,70 @@ function App() {
 					return {
 						[localeCode.getLanguageCode(locale)]: JSON.parse(content) as Resource,
 					};
-				} catch (e) {
-					void error(`could not parse locale file '${resolvedLocaleFiles[index]}': ${e}`);
+				} catch (error_) {
+					void error(`could not parse locale file '${resolvedLocaleFiles[index]}': ${error_}`);
 					return {} satisfies Resource;
 				}
-			}))).reduce<Resource>((acc: Resource, val: Resource) => ({...acc, ...val}), {});
+			}));
+			const resources: Resource = {};
+			for (const resource of localeResources) {
+				Object.assign(resources, resource);
+			}
 
 			resources.en = systemLocale;
 
 			void debug(`loaded {${Object.keys(resources).join(', ')}} locales`);
 
 			const osLocale = await sysLocale();
-			if (osLocale) {
-				void debug(`system locale: ${osLocale} - ${localeCode.getLanguageCode(osLocale)}`);
-			} else {
+			if (osLocale === undefined || osLocale === null || osLocale === '') {
 				void warn('could not determine system locale');
+			} else {
+				void debug(`system locale: ${osLocale} - ${localeCode.getLanguageCode(osLocale)}`);
 			}
 
 			const preferredLocale = launchConfProps.locale ?? 'en-US';
 
-			i18n
-				.use(initReactI18next)
-				.init({
-					resources,
-					lng: localeCode.getLanguageCode(preferredLocale),
-					fallbackLng: 'en',
-					interpolation: {
-						escapeValue: false,
-					},
-				})
-				.then(() => {
-					void info('i18n initialized');
-					setAppReady(true);
-					setAppError(undefined);
-				})
-				.catch(e => {
-					void error(`failed to initialize i18n: ${e}`);
-				});
-		} catch (e) {
-			void error(`could not initialize locales: ${e}`);
+			try {
+				await i18n
+					.use(initReactI18next)
+					.init({
+						resources,
+						lng: localeCode.getLanguageCode(preferredLocale),
+						fallbackLng: 'en',
+						interpolation: {
+							escapeValue: false,
+						},
+					});
+				void info('i18n initialized');
+				setAppReady(true);
+				setAppError(undefined);
+			} catch (error_) {
+				void error(`failed to initialize i18n: ${error_}`);
+			}
+		} catch (error_) {
+			void error(`could not initialize locales: ${error_}`);
 			setAppError('locale_init_failed');
 		}
 	};
 
-	const initTheme = () => {
-		if (osType !== 'Darwin') {
+	const initTheme = async () => {
+		if (osType !== 'macos') {
 			return;
 		}
 
 		const themeCode = launchConfProps.theme ?? 'system';
 
-		invoke('plugin:theme|set_theme', {
-			theme: themeCode === 'system' ? 'auto' : themeCode,
-		}).then(() => {
+		try {
+			await setNativeTheme(themeCode === 'light' || themeCode === 'dark' ? themeCode : undefined);
 			void debug(`set theme to ${themeCode}`);
-		}).catch(e => {
-			void debug(`failed to set theme to auto: ${e}`);
-		});
+		} catch (error_) {
+			void debug(`failed to set theme to auto: ${error_}`);
+		}
 	};
 
 	useLayoutEffect(() => {
 		(async () => {
-			initTheme();
+			void initTheme();
 
 			void initializeLocales();
 
@@ -219,7 +229,7 @@ function App() {
 		<NextThemesProvider attribute='class' defaultTheme={launchConfProps.theme ?? 'system'} disableTransitionOnChange>
 			{appReady && appError === undefined
 				? <MainView/>
-				: appError === undefined ? <LoadingView/> : <ErrorView error={appError}/>
+				: (appError === undefined ? <LoadingView/> : <ErrorView error={appError}/>)
 			}
 		</NextThemesProvider>
 	);

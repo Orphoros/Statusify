@@ -1,9 +1,10 @@
-import React, {useEffect, useState} from 'react';
-import {appWindow} from '@tauri-apps/api/window';
-import {default as AppTitleBar} from 'frameless-titlebar-fork';
-import {type OsType} from '@tauri-apps/api/os';
+import type React from 'react';
+import {useEffect, useState} from 'react';
+import {getCurrentWindow} from '@tauri-apps/api/window';
+import AppTitleBar from 'frameless-titlebar-fork';
+import {type OsType} from '@tauri-apps/plugin-os';
 
-type MudaTitlebarProps = {
+type MudaTitlebarProperties = {
 	children?: React.ReactNode;
 	osType: OsType;
 	title?: string;
@@ -19,16 +20,18 @@ export default function MudaTitlebar({
 	hiddenTitle = false,
 	transparent = false,
 	blend = false,
-}: MudaTitlebarProps) {
+}: MudaTitlebarProperties) {
 	type Platform = 'win32' | 'linux' | 'darwin';
 	const [platform, setPlatform] = useState<Platform | undefined>('darwin');
 	const [maximized, setMaximized] = useState<boolean>(false);
 
 	useEffect(() => {
 		(async () => {
-			const unlisten = await appWindow.onResized(async () => {
-				const isMaximized = await appWindow.isMaximized();
-				setMaximized(isMaximized);
+			const unlisten = await getCurrentWindow().onResized(() => {
+				void (async () => {
+					const isMaximized = await getCurrentWindow().isMaximized();
+					setMaximized(isMaximized);
+				})();
 			});
 			return () => {
 				unlisten();
@@ -36,28 +39,38 @@ export default function MudaTitlebar({
 		})();
 
 		const titlebar = document.querySelector('.style_Bar__nNJjZ');
-		if (titlebar) {
-			titlebar.setAttribute('data-tauri-drag-region', 'true');
+		if (titlebar instanceof HTMLElement) {
+			titlebar.dataset.tauriDragRegion = 'true';
 		}
 	}, []);
 
 	useEffect(() => {
 		switch (osType) {
-			case 'Darwin':
+			case 'macos': {
 				setPlatform('darwin');
 				break;
-			case 'Windows_NT':
+			}
+
+			case 'windows': {
 				setPlatform('win32');
 				break;
-			case 'Linux':
+			}
+
+			case 'linux': {
 				setPlatform('linux');
 				break;
+			}
+
+			case 'android':
+			case 'ios': {
+				break;
+			}
 		}
 	}, [osType]);
 
 	return (
 		<div className={
-			`statusify-titlebar *:cursor-default *:select-none ${osType === 'Darwin' ? '*:px-2' : ''} ${blend ? ' *:absolute *:top-0 *:left-0 *:right-0 *:z-50' : ''
+			`statusify-titlebar *:cursor-default *:select-none ${osType === 'macos' ? '*:px-2' : ''} ${blend ? ' *:absolute *:top-0 *:left-0 *:right-0 *:z-50' : ''
 			}`}>
 			<AppTitleBar
 				platform={platform}
@@ -97,18 +110,18 @@ export default function MudaTitlebar({
 					},
 				}}
 				onMinimize={() => {
-					void appWindow.minimize();
+					void getCurrentWindow().minimize();
 				}}
 				maximized={maximized}
 				onMaximize={() => {
 					if (maximized) {
-						void appWindow.unmaximize();
+						void getCurrentWindow().unmaximize();
 					} else {
-						void appWindow.maximize();
+						void getCurrentWindow().maximize();
 					}
 				}}
 				onClose={() => {
-					void appWindow.hide();
+					void getCurrentWindow().hide();
 				}}
 			>
 				{children}

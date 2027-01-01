@@ -1,1 +1,1 @@
-import 'vite/client';
+export {};

@@ -1,9 +1,9 @@
-export * from './ipc';
-export * from './launchconf';
+export type * from './ipc.js';
+export type * from './launchconf.js';
 
 /**
- * FormValidation is a type alias for a form validation object that stores the result of a form validation.
- */
+FormValidation is a type alias for a form validation object that stores the result of a form validation.
+*/
 export type FormValidation = {
 	text: string;
 	color: ColorBrand;
@@ -12,6 +12,6 @@ export type FormValidation = {
 };
 
 /**
- * ColorBrand is a type alias for a string literal type that HeroUI uses for color branding.
- */
+ColorBrand is a type alias for a string literal type that HeroUI uses for color branding.
+*/
 export type ColorBrand = 'default' | 'primary' | 'secondary' | 'success' | 'warning' | 'danger';

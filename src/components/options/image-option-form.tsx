@@ -1,16 +1,15 @@
 import React, {useEffect} from 'react';
-
 import {Input, Switch} from '@heroui/react';
-import {containsText, validateTextInput} from '@/lib';
-import {MenuOptionBuilder, useTauriContext} from '@/context';
 import {useTranslation} from 'react-i18next';
+import {hasText, validateTextInput} from '@/lib';
+import {MenuOptionBuilder, useTauriContext} from '@/context';
 import {MudaContextMenu} from '@/components/muda';
 
 export default function ImageOptionForm() {
 	const {osType, setIsSessionRunning, isSessionRunning, ipcProps, setIpcProps} = useTauriContext();
 
 	const {t: errorTranslator} = useTranslation('lib-str-validator');
-	const {t: ctxMenuTranslator} = useTranslation('lib-ctx-menu');
+	const {t: contextMenuTranslator} = useTranslation('lib-ctx-menu');
 	const {t: rpcHandlerTranslator} = useTranslation('lib-rpc-handle');
 	const {t} = useTranslation('cpt-opt-image');
 
@@ -20,8 +19,8 @@ export default function ImageOptionForm() {
 	const smallImageUrlHelper = validateTextInput({t: errorTranslator, prop: ipcProps.smallImage, maxStrLength: 255});
 
 	useEffect(() => {
-		setIpcProps(prev => ({
-			...prev,
+		setIpcProps(previous => ({
+			...previous,
 			largeImageTooltipError: largeImageTooltipHelper.error,
 			smallImageTooltipError: smallImageTooltipHelper.error,
 			largeImageUrlError: largeImageUrlHelper.error,
@@ -35,20 +34,20 @@ export default function ImageOptionForm() {
 			<p className='text-primary-500 text-sm mb-5 capitalize'>{t('lbl-subtitle-li')}</p>
 			<div className='flex gap-6 mb-2'>
 				<MudaContextMenu className='w-full' menuItems={
-					() => new MenuOptionBuilder(ctxMenuTranslator, osType)
+					() => new MenuOptionBuilder(contextMenuTranslator, osType)
 						.addCopy(ipcProps.largeImage)
 						.addCut(ipcProps.largeImage, () => {
-							setIpcProps(prev => ({...prev, largeImage: '', largeImageEnabled: false}));
+							setIpcProps(previous => ({...previous, largeImage: '', largeImageEnabled: false}));
 						})
 						.addPaste(text => {
-							setIpcProps(prev => ({...prev, largeImage: text, largeImageEnabled: containsText(text)}));
+							setIpcProps(previous => ({...previous, largeImage: text, largeImageEnabled: hasText(text)}));
 						})
 						.addSeparator()
 						.addToggleDisableOption(() => {
-							setIpcProps(prev => ({...prev, largeImageEnabled: !ipcProps.largeImageEnabled}));
+							setIpcProps(previous => ({...previous, largeImageEnabled: !ipcProps.largeImageEnabled}));
 						})
 						.addClearOption(() => {
-							setIpcProps(prev => ({...prev, largeImage: '', largeImageEnabled: false}));
+							setIpcProps(previous => ({...previous, largeImage: '', largeImageEnabled: false}));
 						})
 						.addOpenInBrowser(ipcProps.largeImage)
 						.addSeparator()
@@ -75,35 +74,35 @@ export default function ImageOptionForm() {
 							</div>
 						}
 						onClear={() => {
-							setIpcProps(prev => ({...prev, largeImage: '', largeImageEnabled: false}));
+							setIpcProps(previous => ({...previous, largeImage: '', largeImageEnabled: false}));
 						}}
-						onChange={e => {
-							setIpcProps(prev => ({...prev, largeImage: e.target.value, largeImageEnabled: containsText(e.target.value)}));
+						onChange={event2 => {
+							setIpcProps(previous => ({...previous, largeImage: event2.target.value, largeImageEnabled: hasText(event2.target.value)}));
 						}}
 					/>
 				</MudaContextMenu>
 				<Switch className='self-start mt-0' isSelected={ipcProps.largeImageEnabled} isDisabled={ipcProps.idError} onValueChange={
 					enabled => {
-						setIpcProps(prev => ({...prev, largeImageEnabled: enabled}));
+						setIpcProps(previous => ({...previous, largeImageEnabled: enabled}));
 					}
 				}/>
 			</div>
 			<div className='flex gap-6'>
 				<MudaContextMenu className='w-full' menuItems={
-					() => new MenuOptionBuilder(ctxMenuTranslator, osType)
+					() => new MenuOptionBuilder(contextMenuTranslator, osType)
 						.addCopy(ipcProps.largeImageTooltip)
 						.addCut(ipcProps.largeImageTooltip, () => {
-							setIpcProps(prev => ({...prev, largeImageTooltip: '', largeImageTooltipEnabled: false}));
+							setIpcProps(previous => ({...previous, largeImageTooltip: '', largeImageTooltipEnabled: false}));
 						})
 						.addPaste(text => {
-							setIpcProps(prev => ({...prev, largeImageTooltip: text, largeImageTooltipEnabled: containsText(text)}));
+							setIpcProps(previous => ({...previous, largeImageTooltip: text, largeImageTooltipEnabled: hasText(text)}));
 						})
 						.addSeparator()
 						.addToggleDisableOption(() => {
-							setIpcProps(prev => ({...prev, largeImageTooltipEnabled: !ipcProps.largeImageTooltipEnabled}));
+							setIpcProps(previous => ({...previous, largeImageTooltipEnabled: !ipcProps.largeImageTooltipEnabled}));
 						})
 						.addClearOption(() => {
-							setIpcProps(prev => ({...prev, largeImageTooltip: '', largeImageTooltipEnabled: false}));
+							setIpcProps(previous => ({...previous, largeImageTooltip: '', largeImageTooltipEnabled: false}));
 						})
 						.addSeparator()
 						.addStartIpc(rpcHandlerTranslator, isSessionRunning, setIsSessionRunning, ipcProps)
@@ -129,17 +128,17 @@ export default function ImageOptionForm() {
 							</div>
 						}
 						onClear={() => {
-							setIpcProps(prev => ({...prev, largeImageTooltip: '', largeImageTooltipEnabled: false}));
+							setIpcProps(previous => ({...previous, largeImageTooltip: '', largeImageTooltipEnabled: false}));
 						}}
-						onChange={e => {
-							setIpcProps(prev => ({...prev, largeImageTooltip: e.target.value, largeImageTooltipEnabled: containsText(e.target.value)}));
+						onChange={event2 => {
+							setIpcProps(previous => ({...previous, largeImageTooltip: event2.target.value, largeImageTooltipEnabled: hasText(event2.target.value)}));
 						}}
 					/>
 				</MudaContextMenu>
 				<div>
 					<Switch className='self-start mt-0' isSelected={ipcProps.largeImageTooltipEnabled} isDisabled={ipcProps.idError! || !ipcProps.largeImageEnabled} onValueChange={
 						enabled => {
-							setIpcProps(prev => ({...prev, largeImageTooltipEnabled: enabled}));
+							setIpcProps(previous => ({...previous, largeImageTooltipEnabled: enabled}));
 						}
 					}/>
 				</div>
@@ -147,20 +146,20 @@ export default function ImageOptionForm() {
 			<p className='text-primary-500 text-sm mb-5 mt-2 capitalize'>{t('lbl-subtitle-si')}</p>
 			<div className='flex gap-6 mb-2'>
 				<MudaContextMenu className='w-full' menuItems={
-					() => new MenuOptionBuilder(ctxMenuTranslator, osType)
+					() => new MenuOptionBuilder(contextMenuTranslator, osType)
 						.addCopy(ipcProps.smallImage)
 						.addCut(ipcProps.smallImage, () => {
-							setIpcProps(prev => ({...prev, smallImage: '', smallImageEnabled: false}));
+							setIpcProps(previous => ({...previous, smallImage: '', smallImageEnabled: false}));
 						})
 						.addPaste(text => {
-							setIpcProps(prev => ({...prev, smallImage: text, smallImageEnabled: containsText(text)}));
+							setIpcProps(previous => ({...previous, smallImage: text, smallImageEnabled: hasText(text)}));
 						})
 						.addSeparator()
 						.addToggleDisableOption(() => {
-							setIpcProps(prev => ({...prev, smallImageEnabled: !ipcProps.smallImageEnabled}));
+							setIpcProps(previous => ({...previous, smallImageEnabled: !ipcProps.smallImageEnabled}));
 						})
 						.addClearOption(() => {
-							setIpcProps(prev => ({...prev, smallImage: '', smallImageEnabled: false}));
+							setIpcProps(previous => ({...previous, smallImage: '', smallImageEnabled: false}));
 						})
 						.addOpenInBrowser(ipcProps.smallImage)
 						.addSeparator()
@@ -187,35 +186,35 @@ export default function ImageOptionForm() {
 							</div>
 						}
 						onClear={() => {
-							setIpcProps(prev => ({...prev, smallImage: '', smallImageEnabled: false}));
+							setIpcProps(previous => ({...previous, smallImage: '', smallImageEnabled: false}));
 						}}
-						onChange={e => {
-							setIpcProps(prev => ({...prev, smallImage: e.target.value, smallImageEnabled: containsText(e.target.value)}));
+						onChange={event2 => {
+							setIpcProps(previous => ({...previous, smallImage: event2.target.value, smallImageEnabled: hasText(event2.target.value)}));
 						}}
 					/>
 				</MudaContextMenu>
 				<Switch className='self-start mt-0' isSelected={ipcProps.smallImageEnabled} isDisabled={ipcProps.idError! || !ipcProps.largeImageEnabled} onValueChange={
 					enabled => {
-						setIpcProps(prev => ({...prev, smallImageEnabled: enabled}));
+						setIpcProps(previous => ({...previous, smallImageEnabled: enabled}));
 					}
 				}/>
 			</div>
 			<div className='flex gap-6'>
 				<MudaContextMenu className='w-full' menuItems={
-					() => new MenuOptionBuilder(ctxMenuTranslator, osType)
+					() => new MenuOptionBuilder(contextMenuTranslator, osType)
 						.addCopy(ipcProps.smallImageTooltip)
 						.addCut(ipcProps.smallImageTooltip, () => {
-							setIpcProps(prev => ({...prev, smallImageTooltip: '', smallImageTooltipEnabled: false}));
+							setIpcProps(previous => ({...previous, smallImageTooltip: '', smallImageTooltipEnabled: false}));
 						})
 						.addPaste(text => {
-							setIpcProps(prev => ({...prev, smallImageTooltip: text, smallImageTooltipEnabled: containsText(text)}));
+							setIpcProps(previous => ({...previous, smallImageTooltip: text, smallImageTooltipEnabled: hasText(text)}));
 						})
 						.addSeparator()
 						.addToggleDisableOption(() => {
-							setIpcProps(prev => ({...prev, smallImageTooltipEnabled: !ipcProps.smallImageTooltipEnabled}));
+							setIpcProps(previous => ({...previous, smallImageTooltipEnabled: !ipcProps.smallImageTooltipEnabled}));
 						})
 						.addClearOption(() => {
-							setIpcProps(prev => ({...prev, smallImageTooltip: '', smallImageTooltipEnabled: false}));
+							setIpcProps(previous => ({...previous, smallImageTooltip: '', smallImageTooltipEnabled: false}));
 						})
 						.addSeparator()
 						.addStartIpc(rpcHandlerTranslator, isSessionRunning, setIsSessionRunning, ipcProps)
@@ -241,18 +240,19 @@ export default function ImageOptionForm() {
 							</div>
 						}
 						onClear={() => {
-							setIpcProps(prev => ({...prev, smallImageTooltip: '', smallImageTooltipEnabled: false}));
+							setIpcProps(previous => ({...previous, smallImageTooltip: '', smallImageTooltipEnabled: false}));
 						}}
-						onChange={e => {
-							setIpcProps(prev => ({...prev, smallImageTooltip: e.target.value, smallImageTooltipEnabled: containsText(e.target.value)}));
+						onChange={event2 => {
+							setIpcProps(previous => ({...previous, smallImageTooltip: event2.target.value, smallImageTooltipEnabled: hasText(event2.target.value)}));
 						}}
 					/>
 				</MudaContextMenu>
-				<Switch className='self-start mt-0' isSelected={ipcProps.smallImageTooltipEnabled} isDisabled={ipcProps.idError! || !ipcProps.largeImageEnabled || !ipcProps.smallImageEnabled} onValueChange={
-					enabled => {
-						setIpcProps(prev => ({...prev, smallImageTooltipEnabled: enabled}));
-					}
-				}/>
+				<Switch className='self-start mt-0' isSelected={ipcProps.smallImageTooltipEnabled}
+					isDisabled={ipcProps.idError! || !ipcProps.largeImageEnabled || !ipcProps.smallImageEnabled} onValueChange={
+						enabled => {
+							setIpcProps(previous => ({...previous, smallImageTooltipEnabled: enabled}));
+						}
+					}/>
 			</div>
 		</div>
 	);

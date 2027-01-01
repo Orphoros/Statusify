@@ -1,14 +1,24 @@
-import {type IpcProps} from '@/types';
-import {invoke} from '@tauri-apps/api';
-import {ask, message} from '@tauri-apps/api/dialog';
-import {debug} from 'tauri-plugin-log-api';
-import {
-	showButton, showButton2, showCurrentTime, showDetails, showGivenTime, showLargeImage, showLargeImageText, showParty, showSmallImage, showSmallImageText, showState,
-} from './props';
+import {invoke} from '@tauri-apps/api/core';
+import {ask, message} from '@tauri-apps/plugin-dialog';
+import {debug} from '@tauri-apps/plugin-log';
 import {type TFunction} from 'i18next';
+import {
+	shouldShowButton,
+	shouldShowButton2,
+	shouldShowCurrentTime,
+	shouldShowDetails,
+	shouldShowGivenTime,
+	shouldShowLargeImage,
+	shouldShowLargeImageText,
+	shouldShowName,
+	shouldShowParty,
+	shouldShowSmallImage,
+	shouldShowSmallImageText,
+	shouldShowState,
+} from './properties.js';
+import {type IpcProperties} from '@/types';
 
 enum IpcError {
-	ClientCreationErr = 101,
 	DiscordConnectionErr = 102,
 	ActivitySetErr = 103,
 	IpcRecvErr = 104,
@@ -16,32 +26,33 @@ enum IpcError {
 	DiscordError = 106,
 }
 
-export async function startIpc(t: TFunction<'lib-rpc-handle'>, ipcProps: IpcProps, disableConfirmMsg = false): Promise<boolean> {
+export async function didStartIpc(t: TFunction<'lib-rpc-handle'>, ipcProperties: IpcProperties, shouldDisableConfirmMessage = false): Promise<boolean> {
 	void debug('attempting to start RPC');
 
 	const buttons = [];
 
-	if (showButton(ipcProps)) {
-		buttons.push([ipcProps.buttonText, ipcProps.buttonProtocol! + ipcProps.buttonUrl]);
+	if (shouldShowButton(ipcProperties)) {
+		buttons.push([ipcProperties.buttonText, ipcProperties.buttonProtocol! + ipcProperties.buttonUrl]);
 	}
 
-	if (showButton2(ipcProps)) {
-		buttons.push([ipcProps.button2Text, ipcProps.button2Protocol! + ipcProps.button2Url]);
+	if (shouldShowButton2(ipcProperties)) {
+		buttons.push([ipcProperties.button2Text, ipcProperties.button2Protocol! + ipcProperties.button2Url]);
 	}
 
-	const party = showParty(ipcProps) ? [ipcProps.partySize, ipcProps.partyMax] : undefined;
-	const state = showState(ipcProps) ? ipcProps.state : undefined;
-	const details = showDetails(ipcProps) ? ipcProps.details : undefined;
-	const largeImage = showLargeImage(ipcProps) ? ipcProps.largeImage : undefined;
-	const largeImageText = showLargeImageText(ipcProps) ? ipcProps.largeImageTooltip : undefined;
-	const smallImage = showSmallImage(ipcProps) ? ipcProps.smallImage : undefined;
-	const smallImageText = showSmallImageText(ipcProps) ? ipcProps.smallImageTooltip : undefined;
+	const party = shouldShowParty(ipcProperties) ? [ipcProperties.partySize, ipcProperties.partyMax] : undefined;
+	const state = shouldShowState(ipcProperties) ? ipcProperties.state : undefined;
+	const name = shouldShowName(ipcProperties) ? ipcProperties.name?.trim() : undefined;
+	const details = shouldShowDetails(ipcProperties) ? ipcProperties.details : undefined;
+	const largeImage = shouldShowLargeImage(ipcProperties) ? ipcProperties.largeImage : undefined;
+	const largeImageText = shouldShowLargeImageText(ipcProperties) ? ipcProperties.largeImageTooltip : undefined;
+	const smallImage = shouldShowSmallImage(ipcProperties) ? ipcProperties.smallImage : undefined;
+	const smallImageText = shouldShowSmallImageText(ipcProperties) ? ipcProperties.smallImageTooltip : undefined;
 
 	let startTime: number | undefined;
 
-	if (showGivenTime(ipcProps)) {
-		startTime = ipcProps.timeAsStart;
-	} else if (showCurrentTime(ipcProps)) {
+	if (shouldShowGivenTime(ipcProperties)) {
+		startTime = ipcProperties.timeAsStart;
+	} else if (shouldShowCurrentTime(ipcProperties)) {
 		startTime = Date.now();
 	} else {
 		startTime = undefined;
@@ -49,7 +60,8 @@ export async function startIpc(t: TFunction<'lib-rpc-handle'>, ipcProps: IpcProp
 
 	try {
 		await invoke('start_rpc', {
-			id: ipcProps.id,
+			id: ipcProperties.id,
+			name,
 			state,
 			startTime,
 			party,
@@ -62,25 +74,25 @@ export async function startIpc(t: TFunction<'lib-rpc-handle'>, ipcProps: IpcProp
 		});
 
 		void debug('showing system notification for RPC creation success');
-		if (!disableConfirmMsg) {
-			void message(t('popup-rpc-start'), {title: 'Statusify', type: 'info'});
+		if (!shouldDisableConfirmMessage) {
+			void message(t('popup-rpc-start'), {title: 'Statusify', kind: 'info'});
 		}
 
 		return true;
-	} catch (err) {
-		handleIpcError(t, err as IpcError);
+	} catch (error) {
+		handleIpcError(t, error as IpcError);
 
 		return false;
 	}
 }
 
-export async function stopIpc(t: TFunction<'lib-rpc-handle'>, askConfirmation = true): Promise<boolean> {
+export async function didStopIpc(t: TFunction<'lib-rpc-handle'>, shouldAskConfirmation = true): Promise<boolean> {
 	void debug('attempting to stop RPC...');
 
 	try {
 		let isStopConfirmed = true;
-		if (askConfirmation) {
-			isStopConfirmed = await ask(t('popup-rpc-stop-confirm'), {title: 'Statusify', type: 'warning'});
+		if (shouldAskConfirmation) {
+			isStopConfirmed = await ask(t('popup-rpc-stop-confirm'), {title: 'Statusify', kind: 'warning'});
 		}
 
 		if (isStopConfirmed) {
@@ -91,34 +103,40 @@ export async function stopIpc(t: TFunction<'lib-rpc-handle'>, askConfirmation = 
 		void debug(`rpc cancelation confirmed: ${isStopConfirmed ? 'yes' : 'no'}`);
 
 		return isStopConfirmed;
-	} catch (err) {
-		handleIpcError(t, err as IpcError);
+	} catch (error) {
+		handleIpcError(t, error as IpcError);
 
 		return true;
 	}
 }
 
-function handleIpcError(t: TFunction<'lib-rpc-handle'>, err: IpcError): void {
-	void debug(`showing system notification for RPC failure: ${err}`);
+function handleIpcError(t: TFunction<'lib-rpc-handle'>, error: IpcError): void {
+	void debug(`showing system notification for RPC failure: ${error}`);
 
-	switch (err) {
-		case IpcError.ClientCreationErr:
-			void message(t('popup-err-101'), {title: 'Statusify', type: 'error'});
+	switch (error) {
+		case IpcError.DiscordConnectionErr: {
+			void message(t('popup-err-102'), {title: 'Statusify', kind: 'error'});
 			break;
-		case IpcError.DiscordConnectionErr:
-			void message(t('popup-err-102'), {title: 'Statusify', type: 'error'});
+		}
+
+		case IpcError.ActivitySetErr: {
+			void message(t('popup-err-103'), {title: 'Statusify', kind: 'error'});
 			break;
-		case IpcError.ActivitySetErr:
-			void message(t('popup-err-103'), {title: 'Statusify', type: 'error'});
+		}
+
+		case IpcError.IpcRecvErr: {
+			void message(t('popup-err-104'), {title: 'Statusify', kind: 'error'});
 			break;
-		case IpcError.IpcRecvErr:
-			void message(t('popup-err-104'), {title: 'Statusify', type: 'error'});
+		}
+
+		case IpcError.DiscordNotRunning: {
+			void message(t('popup-err-105'), {title: 'Statusify', kind: 'error'});
 			break;
-		case IpcError.DiscordNotRunning:
-			void message(t('popup-err-105'), {title: 'Statusify', type: 'error'});
+		}
+
+		case IpcError.DiscordError: {
+			void message(t('popup-err-106'), {title: 'Statusify', kind: 'error'});
 			break;
-		case IpcError.DiscordError:
-			void message(t('popup-err-106'), {title: 'Statusify', type: 'error'});
-			break;
+		}
 	}
 }

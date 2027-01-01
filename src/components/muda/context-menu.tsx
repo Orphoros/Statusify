@@ -1,6 +1,10 @@
-import React, {useState, useCallback, type ReactNode} from 'react';
+import type React from 'react';
+import {useState, useCallback, type ReactNode} from 'react';
 import {
-	Dropdown, DropdownTrigger, DropdownMenu, DropdownItem,
+	Dropdown,
+	DropdownTrigger,
+	DropdownMenu,
+	DropdownItem,
 } from '@heroui/react';
 import {type IconProp} from '@fortawesome/fontawesome-svg-core';
 import {FontAwesomeIcon} from '@fortawesome/react-fontawesome';
@@ -16,24 +20,24 @@ export type Item = {
 	color?: 'default' | 'primary' | 'secondary' | 'success' | 'warning' | 'danger' | undefined;
 };
 
-type ContextMenuProps = {
+type ContextMenuProperties = {
 	children: ReactNode;
 	className?: string;
 	menuItems: () => Item[];
 };
 
-export default function MudaContextMenu({children, menuItems, className}: ContextMenuProps) {
+export default function MudaContextMenu({children, menuItems, className}: ContextMenuProperties) {
 	const [isOpen, setIsOpen] = useState(false);
 	const [position, setPosition] = useState({x: 0, y: 0});
 	const items = menuItems();
 
 	const disabledKeys = items.filter(item => item.disabled).map(item => item.key);
 
-	const handleContextMenu = useCallback((e: React.MouseEvent) => {
-		e.preventDefault();
-		e.stopPropagation();
+	const handleContextMenu = useCallback((event2: React.MouseEvent) => {
+		event2.preventDefault();
+		event2.stopPropagation();
 		setIsOpen(true);
-		setPosition({x: e.clientX, y: e.clientY});
+		setPosition({x: event2.clientX, y: event2.clientY});
 	}, []);
 
 	return (
@@ -51,7 +55,7 @@ export default function MudaContextMenu({children, menuItems, className}: Contex
 							onPress={item.onClick}
 							showDivider={item.isSeparator}
 							shortcut={item.shortcut}
-							startContent={item.icon && <FontAwesomeIcon icon={item.icon} />}
+							startContent={item.icon !== undefined && <FontAwesomeIcon icon={item.icon} />}
 						>
 							{item.label}
 						</DropdownItem>

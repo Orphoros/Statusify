@@ -34,6 +34,8 @@ export const systemLocale = {
 	},
 	'cpt-otp-details': {
 		'lbl-title': 'Main Settings',
+		'inp-name': 'Name',
+		'inp-plh-name': 'app name',
 		'inp-details': 'Details',
 		'inp-plh-details': 'main action',
 		'inp-state': 'State',
@@ -95,7 +97,6 @@ export const systemLocale = {
 	'lib-rpc-handle': {
 		'popup-rpc-start': 'Rich Presence started',
 		'popup-rpc-stop-confirm': 'Are you sure you want to stop the current activity?',
-		'popup-err-101': 'Could not create client for Discord. Check your settings',
 		'popup-err-102': 'Could not connect to Discord. Discord might be closed',
 		'popup-err-103': 'App ID is invalid',
 		'popup-err-104': 'App ID or your settings are invalid',

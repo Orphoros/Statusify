@@ -1,36 +1,39 @@
 [package]
 name = "statusify"
-version = "0.0.16"
+version = "0.1.0"
 description = "Discord rich presence configurator"
 authors = ["Orphoros <contact@orphoros.com>"]
 license = "GPL-3.0"
 repository = "https://github.com/Orphoros/Statusify"
 edition = "2021"
-rust-version = "1.57"
+rust-version = "1.94"
 
 [build-dependencies]
-tauri-build = { version = "1", features = [] }
+tauri-build = { version = "2", features = [] }
 
 [dependencies]
 serde_json = "1"
 serde = { version = "^1", features = ["derive"] }
-tauri = { version = "^1", features = [ "clipboard-all", "window-unmaximize", "window-close", "window-hide", "window-maximize", "window-minimize", "dialog-open", "fs-write-file", "dialog-save", "system-tray", "window-show", "window-start-dragging", "os-all", "macos-private-api", "fs-read-dir", "fs-read-file", "path-all", "updater", "dialog-message", "shell-open"] }
-discord-rich-presence = "0.2.3"
-tauri-plugin-log = { git = "https://github.com/tauri-apps/plugins-workspace", branch = "v1" }
-tauri-plugin-store = { git = "https://github.com/tauri-apps/plugins-workspace", branch = "v1" }
-tauri-plugin-window-state = { git = "https://github.com/tauri-apps/plugins-workspace", branch = "v1" }
-tauri-plugin-single-instance = { git = "https://github.com/tauri-apps/plugins-workspace", branch = "v1" }
-tauri-plugin-autostart = { git = "https://github.com/tauri-apps/plugins-workspace", branch = "v1" }
-window-shadows = "0.2.2"
+tauri = { version = "~2.13.0", features = ["tray-icon", "macos-private-api", "image-png"] }
+discord-rich-presence = "1.2.0"
+tauri-plugin-log = "=2.10.2"
+tauri-plugin-store = "=2.5.1"
+tauri-plugin-window-state = "2"
+tauri-plugin-single-instance = "2"
+tauri-plugin-autostart = "=2.7.0"
 mimalloc = "^0.1"
 log = "^0.4.18"
 sysinfo = "^0.27.7"
 time = "^0.3.36"
-window-vibrancy = "^0.4"
+window-vibrancy = "^0.6"
 webbrowser = "^1"
 dirs = "^5.0"
-tauri-plugin-trafficlights-positioner = "^1.0.0"
-tauri-plugin-theme = "1.0.0"
+tauri-plugin-os = "=2.4.0"
+tauri-plugin-fs = "=2.8.0"
+tauri-plugin-dialog = "=2.9.0"
+tauri-plugin-clipboard-manager = "=2.5.0"
+tauri-plugin-shell = "=2.6.0"
+tauri-plugin-updater = "2"
 
 [profile.release]
 panic = "abort"

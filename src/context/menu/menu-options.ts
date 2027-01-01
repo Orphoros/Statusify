@@ -1,24 +1,28 @@
 import {useId} from 'react';
-import {type OsType} from '@tauri-apps/api/os';
-import {readText, writeText} from '@tauri-apps/api/clipboard';
-import {isFormCorrect, startIpc, stopIpc} from '@/lib';
-import {type IpcProps} from '@/types';
-import {invoke} from '@tauri-apps/api';
+import {type OsType} from '@tauri-apps/plugin-os';
+import {readText, writeText} from '@tauri-apps/plugin-clipboard-manager';
+import {invoke} from '@tauri-apps/api/core';
 import {type TFunction} from 'i18next';
-import {type Item} from '@/components/muda';
 import {
-	faCopy, faCut, faEraser, faGlobe, faPaste, faPlay, faStop,
+	faCopy,
+	faCut,
+	faEraser,
+	faGlobe,
+	faPaste,
+	faPlay,
+	faStop,
 	faToggleOff,
 } from '@fortawesome/free-solid-svg-icons';
+import {isFormCorrect, didStartIpc, didStopIpc} from '@/lib';
+import {type IpcProperties} from '@/types';
+import {type Item} from '@/components/muda';
 
 export class MenuOptionBuilder {
-	private readonly options: Item[];
-	constructor(private readonly t: TFunction<'lib-ctx-menu'>, private readonly osType: OsType | undefined) {
-		this.options = [];
-	}
+	private readonly options: Item[] = [];
+	constructor(private readonly t: TFunction<'lib-ctx-menu'>, private readonly osType: OsType | undefined) {}
 
 	addSeparator(): this {
-		this.options[this.options.length - 1].isSeparator = true;
+		this.options.at(-1).isSeparator = true;
 		return this;
 	}
 
@@ -28,9 +32,9 @@ export class MenuOptionBuilder {
 			key: useId(),
 			disabled: false,
 			icon: faCut,
-			shortcut: this.osType! === 'Darwin' ? '⌘ X' : 'Ctrl X',
+			shortcut: this.osType === 'macos' ? '⌘ X' : 'Ctrl X',
 			onClick() {
-				if (text) {
+				if (text !== undefined && text !== '') {
 					void writeText(text);
 				}
 
@@ -48,9 +52,9 @@ export class MenuOptionBuilder {
 			key: useId(),
 			disabled: false,
 			icon: faCopy,
-			shortcut: this.osType! === 'Darwin' ? '⌘ C' : 'Ctrl C',
+			shortcut: this.osType === 'macos' ? '⌘ C' : 'Ctrl C',
 			onClick() {
-				if (text) {
+				if (text !== undefined && text !== '') {
 					void writeText(text);
 				}
 
@@ -68,11 +72,11 @@ export class MenuOptionBuilder {
 			key: useId(),
 			disabled: false,
 			icon: faPaste,
-			shortcut: this.osType! === 'Darwin' ? '⌘ V' : 'Ctrl V',
+			shortcut: this.osType === 'macos' ? '⌘ V' : 'Ctrl V',
 			onClick() {
 				if (callback) {
 					void readText().then(t => {
-						callback(t as string | undefined);
+						callback(t);
 					});
 				}
 			},
@@ -84,7 +88,7 @@ export class MenuOptionBuilder {
 		this.options.push({
 			label: this.t('lbl-open-browser'),
 			key: useId(),
-			disabled: !url,
+			disabled: (url ?? '') === '',
 			icon: faGlobe,
 			onClick() {
 				void invoke('open_url', {url: url!});
@@ -123,14 +127,15 @@ export class MenuOptionBuilder {
 		return this;
 	}
 
-	addStartIpc(t: TFunction<'lib-rpc-handle'>, isSessionRunning: boolean, setIsSessionRunning: React.Dispatch<React.SetStateAction<boolean>>, ipcProps: IpcProps, callback?: () => any): this {
+	addStartIpc(t: TFunction<'lib-rpc-handle'>, isSessionRunning: boolean, setIsSessionRunning: React.Dispatch<React.SetStateAction<boolean>>,
+		ipcProperties: IpcProperties, callback?: () => any): this {
 		this.options.push({
 			label: this.t('lbl-start'),
 			key: useId(),
-			disabled: isSessionRunning || !ipcProps.id || !isFormCorrect(ipcProps),
+			disabled: isSessionRunning || (ipcProperties.id ?? '') === '' || !isFormCorrect(ipcProperties),
 			icon: faPlay,
 			onClick() {
-				void startIpc(t, ipcProps, true).then(isSuccess => {
+				void didStartIpc(t, ipcProperties, true).then(isSuccess => {
 					if (isSuccess) {
 						setIsSessionRunning(true);
 					}
@@ -150,7 +155,7 @@ export class MenuOptionBuilder {
 			icon: faStop,
 			key: useId(),
 			onClick() {
-				void stopIpc(t, false);
+				void didStopIpc(t, false);
 				setIsSessionRunning(false);
 				if (callback) {
 					callback();

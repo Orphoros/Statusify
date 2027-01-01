@@ -1,2 +1,2 @@
-export * from './TauriContext';
-export * from './menu';
+export * from './tauri-context.js';
+export * from './menu/index.js';
