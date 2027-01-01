@@ -69,7 +69,7 @@ jobs:
         with:
           # tauri-action replaces __VERSION__ with the app version
           tagName: ${{ github.ref_name }}
-          releaseName: "[Alpha] Statusify v__VERSION__"
+          releaseName: "[Beta] Statusify v__VERSION__"
           releaseBody: ${{ steps.changelog.outputs.description }}
           releaseDraft: true
           prerelease: false

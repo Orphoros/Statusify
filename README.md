@@ -20,7 +20,7 @@
 Statusify is an open source simple and easy-to-use cross platform GUI application for setting up Discord Rich Presence. It allows you to create and customize your own rich presence and preview it in real-time. It is a tiny application that barely uses any disk space.
 
 > [!NOTE]
-> Statusify is currently in development and is only available for testing purposes as an alpha release.
+> Statusify is currently in development and is only available for testing purposes as a beta release.
 
 ## Installation
 
