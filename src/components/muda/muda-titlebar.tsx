@@ -39,7 +39,7 @@ export default function MudaTitlebar({
 		})();
 
 		const titlebar = document.querySelector('.style_Bar__nNJjZ');
-		if (titlebar) {
+		if (titlebar instanceof HTMLElement) {
 			titlebar.dataset.tauriDragRegion = 'true';
 		}
 	}, []);

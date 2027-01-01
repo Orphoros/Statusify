@@ -34,6 +34,8 @@
     "@fortawesome/free-solid-svg-icons": "^6",
     "@fortawesome/react-fontawesome": "^0.2.2",
     "@heroui/react": "^2",
+    "@heroui/select": "2.4.17",
+    "@internationalized/date": "3.7.0",
     "@tauri-apps/api": "2.13.0",
     "framer-motion": "^12",
     "i18next": "^27",

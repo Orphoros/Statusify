@@ -157,7 +157,9 @@ export default function PreviewCard() {
 							{shouldShowState(ipcProps) && <p className='text-sm'>
 								{(ipcProps.state ?? '') + (shouldShowParty(ipcProps) ? (` (${ipcProps.partySize ?? 0} ${t('lbl-party-of')} ${ipcProps.partyMax ?? 0})`) : '')}
 							</p>}
-							{shouldShowGivenTime(ipcProps) && <p className='text-sm'>{`${hoursElapsed > 0 ? `${hoursToDisplay}:` : ''}${minutesToDisplay}:${secondsToDisplay} ${t('lbl-time-elapsed')}`}</p>}
+							{shouldShowGivenTime(ipcProps) && <p className='text-sm'>
+								{`${hoursElapsed > 0 ? `${hoursToDisplay}:` : ''}${minutesToDisplay}:${secondsToDisplay} ${t('lbl-time-elapsed')}`}
+							</p>}
 							{shouldShowCurrentTime(ipcProps) && <p className='text-sm'>{t('lbl-time-tba')}</p>}
 						</div>
 					</div>

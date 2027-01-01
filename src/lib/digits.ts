@@ -49,11 +49,11 @@ export const validateNumberInput = (({t, text, min, max, minLength, maxLength, r
 		error: false,
 		validation: 'valid',
 	};
-	if ((text === undefined || text === '') && !required) {
+	if (!required && (text === undefined || text === '')) {
 		return defaultValidation;
 	}
 
-	if ((text === undefined || text === '') && required) {
+	if (required && (text === undefined || text === '')) {
 		return {
 			text: t('lbl-error-required'),
 			color: 'danger',
