@@ -16,6 +16,8 @@ export default function TauriProvider({children, osType, locales}: TauriProvider
 	const [isSessionRunning, setIsSessionRunning] = useState<boolean>(false);
 
 	const [ipcProperties, setIpcProperties, ipcStoreLoading] = useTauriStore<IpcProperties>('ipcProps', {
+		name: '',
+		nameEnabled: false,
 		timeAsStart: Date.now(),
 		timeIsCurrent: true,
 		buttonProtocol: 'https://',

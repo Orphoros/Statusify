@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [0.1.0] - TBD
 
+### Added
+
+- Added the option to provide an app name via the application itself
+
 ### Changed
 
 - Migrated from Tauri v1 to Tauri v2

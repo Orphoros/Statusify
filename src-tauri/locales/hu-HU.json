@@ -34,6 +34,8 @@
 	},
 	"cpt-otp-details": {
 		"lbl-title": "Fő beállítások",
+		"inp-name": "Név",
+		"inp-plh-name": "alkalmazás neve",
 		"inp-details": "cím",
 		"inp-plh-details": "fő cselekvés",
 		"inp-state": "Állapot",
@@ -95,7 +97,6 @@
 	"lib-rpc-handle": {
 		"popup-rpc-start": "Rich Presence elindult",
 		"popup-rpc-stop-confirm": "Biztosan leállítja az aktuális tevékenységet?",
-		"popup-err-101": "Nem sikerült klienst létrehozni a Discord számára. Ellenőrizze a beállításokat",
 		"popup-err-102": "Nem sikerült csatlakozni a Discordhoz. Lehet, hogy a Discord nics elindítva",
 		"popup-err-103": "Az alkalmazásazonosító érvénytelen",
 		"popup-err-104": "Az alkalmazásazonosító vagy a konfiguráció érvénytelen",

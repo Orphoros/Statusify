@@ -15,7 +15,7 @@ tauri-build = { version = "2", features = [] }
 serde_json = "1"
 serde = { version = "^1", features = ["derive"] }
 tauri = { version = "~2.13.0", features = ["tray-icon", "macos-private-api", "image-png"] }
-discord-rich-presence = "0.2.3"
+discord-rich-presence = "1.2.0"
 tauri-plugin-log = "=2.10.2"
 tauri-plugin-store = "=2.5.1"
 tauri-plugin-window-state = "2"

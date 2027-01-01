@@ -152,7 +152,7 @@ export default function PreviewCard() {
 								</Tooltip>
 							</Badge>}
 						<div className='flex flex-col align justify-center truncate'>
-							<p className='text-sm font-bold'>{t('lbl-app-name')}</p>
+							<p className='text-sm font-bold'>{ipcProps.nameEnabled === true && (ipcProps.name ?? '').trim() !== '' ? ipcProps.name : t('lbl-app-name')}</p>
 							{shouldShowDetails(ipcProps) && <p className='text-sm text-ellipsis overflow-hidden'>{ipcProps.details ?? ''}</p>}
 							{shouldShowState(ipcProps) && <p className='text-sm'>
 								{(ipcProps.state ?? '') + (shouldShowParty(ipcProps) ? (` (${ipcProps.partySize ?? 0} ${t('lbl-party-of')} ${ipcProps.partyMax ?? 0})`) : '')}

@@ -88,7 +88,13 @@ export default function AppOptionForm() {
 										return;
 									}
 
-									setIpcProps({...ipcProps, ...(JSON.parse(contents) as typeof ipcProps)});
+									setIpcProps({
+										...ipcProps,
+										name: '',
+										nameEnabled: false,
+										nameError: false,
+										...(JSON.parse(contents) as typeof ipcProps),
+									});
 								} catch (error) {
 									void message(t('popup-open-fail'), {title: 'Statusify', kind: 'error'});
 									void debug(`error reading .rpc file: ${error}`);

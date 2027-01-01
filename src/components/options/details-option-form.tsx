@@ -13,16 +13,82 @@ export default function DetailsOptionForm() {
 	const {t: rpcHandlerTranslator} = useTranslation('lib-rpc-handle');
 	const {t} = useTranslation('cpt-otp-details');
 
+	const nameHelper = validateTextInput({t: errorTranslator, prop: ipcProps.name, maxStrLength: 20});
 	const detailsHelper = validateTextInput({t: errorTranslator, prop: ipcProps.details, maxStrLength: 35});
 	const stateHelper = validateTextInput({t: errorTranslator, prop: ipcProps.state, maxStrLength: 20});
 
 	useEffect(() => {
-		setIpcProps(previous => ({...previous, detailsError: detailsHelper.error, stateError: stateHelper.error}));
-	}, [detailsHelper.error, stateHelper.error]);
+		setIpcProps(previous => ({
+			...previous,
+			nameError: nameHelper.error,
+			detailsError: detailsHelper.error,
+			stateError: stateHelper.error,
+		}));
+	}, [nameHelper.error, detailsHelper.error, stateHelper.error]);
 
 	return (
 		<div>
 			<p className='mb-5 capitalize'>{t('lbl-title')}</p>
+			<div className='flex gap-6 mb-2'>
+				<MudaContextMenu className='w-full' menuItems={
+					() => new MenuOptionBuilder(contextMenuTranslator, osType)
+						.addCopy(ipcProps.name)
+						.addCut(ipcProps.name, () => {
+							setIpcProps(previous => ({...previous, name: '', nameEnabled: false}));
+						})
+						.addPaste(text => {
+							setIpcProps(previous => ({...previous, name: text?.slice(0, 20), nameEnabled: hasText(text?.slice(0, 20))}));
+						})
+						.addSeparator()
+						.addToggleDisableOption(() => {
+							setIpcProps(previous => ({...previous, nameEnabled: !ipcProps.nameEnabled}));
+						})
+						.addClearOption(() => {
+							setIpcProps(previous => ({...previous, name: '', nameEnabled: false}));
+						})
+						.addSeparator()
+						.addStartIpc(rpcHandlerTranslator, isSessionRunning, setIsSessionRunning, ipcProps)
+						.addStopIpc(rpcHandlerTranslator, isSessionRunning, setIsSessionRunning)
+						.build()
+				}>
+					<Input
+						variant='bordered'
+						className='h-11'
+						size='sm'
+						isClearable
+						maxLength={20}
+						aria-label={t('inp-name')}
+						placeholder={t('inp-plh-name')}
+						value={ipcProps.name ?? ''}
+						width='100%'
+						labelPlacement='outside'
+						errorMessage={nameHelper.text}
+						isInvalid={nameHelper.error}
+						color={nameHelper.color}
+						isDisabled={ipcProps.idError}
+						startContent={
+							<div className='pointer-events-none flex shrink-0 items-center w-11'>
+								<span className={`lowercase ${nameHelper.error ? 'text-danger-500' : 'text-default-400'} text-small`}>{t('inp-name')}</span>
+							</div>
+						}
+						onClear={() => {
+							setIpcProps(previous => ({...previous, name: '', nameEnabled: false}));
+						}}
+						onChange={event2 => {
+							setIpcProps(previous => ({
+								...previous,
+								name: event2.target.value.slice(0, 20),
+								nameEnabled: hasText(event2.target.value.slice(0, 20)),
+							}));
+						}}
+					/>
+				</MudaContextMenu>
+				<Switch className='self-start mt-0' aria-label={t('inp-name')} isSelected={ipcProps.nameEnabled === true} isDisabled={ipcProps.idError} onValueChange={
+					enabled => {
+						setIpcProps(previous => ({...previous, nameEnabled: enabled}));
+					}
+				}/>
+			</div>
 			<div className='flex gap-6 mb-2'>
 				<MudaContextMenu className='w-full' menuItems={
 					() => new MenuOptionBuilder(contextMenuTranslator, osType)

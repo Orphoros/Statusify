@@ -10,6 +10,7 @@ import {
 	shouldShowGivenTime,
 	shouldShowLargeImage,
 	shouldShowLargeImageText,
+	shouldShowName,
 	shouldShowParty,
 	shouldShowSmallImage,
 	shouldShowSmallImageText,
@@ -18,7 +19,6 @@ import {
 import {type IpcProperties} from '@/types';
 
 enum IpcError {
-	ClientCreationErr = 101,
 	DiscordConnectionErr = 102,
 	ActivitySetErr = 103,
 	IpcRecvErr = 104,
@@ -41,6 +41,7 @@ export async function didStartIpc(t: TFunction<'lib-rpc-handle'>, ipcProperties:
 
 	const party = shouldShowParty(ipcProperties) ? [ipcProperties.partySize, ipcProperties.partyMax] : undefined;
 	const state = shouldShowState(ipcProperties) ? ipcProperties.state : undefined;
+	const name = shouldShowName(ipcProperties) ? ipcProperties.name?.trim() : undefined;
 	const details = shouldShowDetails(ipcProperties) ? ipcProperties.details : undefined;
 	const largeImage = shouldShowLargeImage(ipcProperties) ? ipcProperties.largeImage : undefined;
 	const largeImageText = shouldShowLargeImageText(ipcProperties) ? ipcProperties.largeImageTooltip : undefined;
@@ -60,6 +61,7 @@ export async function didStartIpc(t: TFunction<'lib-rpc-handle'>, ipcProperties:
 	try {
 		await invoke('start_rpc', {
 			id: ipcProperties.id,
+			name,
 			state,
 			startTime,
 			party,
@@ -112,11 +114,6 @@ function handleIpcError(t: TFunction<'lib-rpc-handle'>, error: IpcError): void {
 	void debug(`showing system notification for RPC failure: ${error}`);
 
 	switch (error) {
-		case IpcError.ClientCreationErr: {
-			void message(t('popup-err-101'), {title: 'Statusify', kind: 'error'});
-			break;
-		}
-
 		case IpcError.DiscordConnectionErr: {
 			void message(t('popup-err-102'), {title: 'Statusify', kind: 'error'});
 			break;

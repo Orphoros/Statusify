@@ -22,6 +22,12 @@ export const shouldShowState = (ipcProperties: IpcProperties) =>
 	&& (ipcProperties.stateEnabled === true)
 	&& !ipcProperties.stateError
 	&& ((ipcProperties.state ?? '') !== '');
+export const shouldShowName = (ipcProperties: IpcProperties) =>
+	!ipcProperties.idError
+	&& (ipcProperties.nameEnabled === true)
+	&& !ipcProperties.nameError
+	&& ((ipcProperties.name ?? '').trim() !== '')
+	&& ((ipcProperties.name ?? '').trim().length <= 20);
 export const shouldShowDetails = (ipcProperties: IpcProperties) =>
 	!ipcProperties.idError
 	&& (ipcProperties.detailsEnabled === true)
@@ -65,6 +71,7 @@ export const isFormCorrect = (ipcProperties: IpcProperties) =>
 	&& !ipcProperties.partyError
 	&& !ipcProperties.stateError
 	&& !ipcProperties.buttonError
+	&& (!ipcProperties.nameEnabled || !ipcProperties.nameError)
 	&& !ipcProperties.detailsError
 	&& !ipcProperties.largeImageUrlError
 	&& !ipcProperties.smallImageUrlError

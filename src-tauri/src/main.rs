@@ -49,6 +49,7 @@ const VERSION: &str = env!("CARGO_PKG_VERSION");
 #[tauri::command(rename_all = "camelCase")]
 fn start_rpc(
     id: &str,
+    name: Option<&str>,
     state: Option<&str>,
     start_time: Option<i64>,
     party: Option<(i32, i32)>,
@@ -62,15 +63,16 @@ fn start_rpc(
     app_handle: AppHandle,
 ) -> Result<(), u8> {
     info!("called rpc start command");
+    let name = name.map(str::trim).filter(|name| !name.is_empty());
+    if name.is_some_and(|name| name.encode_utf16().count() > 20) {
+        return Err(104);
+    }
     debug!("received ipc command params: id: {}, state: {:?}, start_time: {:?}, party: {:?}, buttons: {:?}, details: {:?}, large_image: {:?}, large_image_text: {:?}, small_image: {:?}, small_image_text: {:?}", id, state, start_time, party, buttons, details, large_image, large_image_text, small_image, small_image_text);
 
     let mut client = client_state.0.lock().unwrap();
 
     debug!("got client lock, creating new IPC client for Discord");
-    *client = DiscordIpcClient::new(id).map_err(|e| {
-        error!("could not initiate new ipc client with id {}: {}", id, e);
-        return 101;
-    })?;
+    *client = DiscordIpcClient::new(id);
 
     debug!("establishing IPC");
     client.connect().map_err(|e| {
@@ -79,6 +81,9 @@ fn start_rpc(
     })?;
 
     let mut activity = activity::Activity::new();
+    if let Some(name) = name {
+        activity = activity.name(name);
+    }
 
     if let Some(state) = state {
         activity = activity.state(state);
@@ -270,7 +275,7 @@ async fn check_for_updates(app: AppHandle) -> Result<(), Box<dyn std::error::Err
 }
 
 fn main() {
-    let client = DiscordIpcClient::new("-1").unwrap();
+    let client = DiscordIpcClient::new("-1");
     let ctx = tauri::generate_context!();
 
     tauri::Builder::default()
