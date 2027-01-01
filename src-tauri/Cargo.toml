@@ -35,9 +35,6 @@ tauri-plugin-clipboard-manager = "2"
 tauri-plugin-shell = "2"
 tauri-plugin-updater = "2"
 
-[target.'cfg(target_os = "macos")'.dependencies]
-objc2 = "0.6.1"
-
 [profile.release]
 panic = "abort"
 codegen-units = 1 # Compile crates one after another so the compiler can optimize better
