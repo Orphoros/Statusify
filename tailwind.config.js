@@ -1,7 +1,9 @@
-const {heroui} = require('@heroui/react');
+import {heroui} from '@heroui/react';
 
-/** @type {import('tailwindcss').Config} */
-export default {
+/**
+@type {import('tailwindcss').Config}
+*/
+const config = {
 	content: [
 		'./index.html',
 		'./src/**/*.{js,jsx,ts,tsx}',
@@ -27,3 +29,4 @@ export default {
 	})],
 };
 
+export default config;

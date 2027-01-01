@@ -1,6 +1,6 @@
+import {fileURLToPath} from 'node:url';
 import {defineConfig} from 'vite';
 import react from '@vitejs/plugin-react';
-import path from 'path';
 
 // https://vitejs.dev/config/
 export default defineConfig({
@@ -21,14 +21,14 @@ export default defineConfig({
 		// Tauri supports es2021
 		target: process.env.TAURI_ENV_PLATFORM === 'windows' ? 'chrome105' : 'safari13',
 		// Don't minify for debug builds
-		minify: process.env.TAURI_ENV_DEBUG ? false : 'esbuild',
+		minify: (process.env.TAURI_ENV_DEBUG ?? '') === '',
 		// Produce sourcemaps for debug builds
 		sourcemap: Boolean(process.env.TAURI_ENV_DEBUG),
 		chunkSizeWarningLimit: 1024,
 	},
 	resolve: {
 		alias: {
-			'@': path.resolve(__dirname, 'src'),
+			'@': fileURLToPath(new URL('src', import.meta.url)),
 		},
 	},
 });
