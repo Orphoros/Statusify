@@ -28,7 +28,7 @@
         "hiddenTitle": true,
         "trafficLightPosition": {
           "x": 20,
-          "y": 24
+          "y": 26
         },
         "useHttpsScheme": true
       }
@@ -38,7 +38,7 @@
     "trayIcon": {
       "id": "main-tray",
       "iconPath": "icons/tray.png",
-      "iconAsTemplate": true,
+      "iconIsTemplate": true,
       "title": "Statusify"
     }
   },
