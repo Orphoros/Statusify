@@ -1,15 +1,17 @@
-import React, {useLayoutEffect, useState} from 'react';
+import type React from 'react';
+import {useLayoutEffect, useState} from 'react';
 import {HeroUIProvider} from '@heroui/react';
-import TauriProvider from './TauriProvider';
 import {type OsType, type} from '@tauri-apps/plugin-os';
 import {
-	attachConsole, debug,
+	attachConsole,
+	debug,
 	error,
 } from '@tauri-apps/plugin-log';
 import {invoke} from '@tauri-apps/api/core';
 import {join, resolveResource} from '@tauri-apps/api/path';
 import {readTextFile} from '@tauri-apps/plugin-fs';
 import localeCode from 'locale-code';
+import TauriProvider from './tauri-provider.js';
 
 export default function AppProvider({children}: {children: React.ReactNode}) {
 	const [platformName, setPlatformName] = useState<OsType | undefined>(undefined);
@@ -27,8 +29,8 @@ export default function AppProvider({children}: {children: React.ReactNode}) {
 				.filter(file => localeCode.validate(file)));
 
 			setLocales(['en-US', ...resolvedLocaleFiles]);
-		} catch (e) {
-			void error(`failed to load locales for language selection list: ${e}`);
+		} catch (error_) {
+			void error(`failed to load locales for language selection list: ${error_}`);
 		}
 	};
 
@@ -38,13 +40,13 @@ export default function AppProvider({children}: {children: React.ReactNode}) {
 
 			void debug('initializing app...');
 
-			const platformName = type();
+			const currentPlatformName = type();
 
 			await getLocales();
 
-			setPlatformName(platformName);
+			setPlatformName(currentPlatformName);
 
-			void debug(`running on ${platformName}`);
+			void debug(`running on ${currentPlatformName}`);
 
 			void invoke('show_main_window');
 

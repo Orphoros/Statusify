@@ -1,4 +1,4 @@
-export type LaunchConfProps = {
+export type LaunchConfigProperties = {
 	startIpcOnLaunch?: boolean;
 	startAppOnLaunch?: boolean;
 	theme?: 'light' | 'dark' | 'system';

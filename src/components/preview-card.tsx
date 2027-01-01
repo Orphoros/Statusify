@@ -1,16 +1,34 @@
 import React, {useEffect, useState} from 'react';
 import {
-	Image, Button, Card, Tooltip, Badge, CardHeader, Divider, CardBody,
+	Image,
+	Button,
+	Card,
+	Tooltip,
+	Badge,
+	CardHeader,
+	Divider,
+	CardBody,
 } from '@heroui/react';
 import {message} from '@tauri-apps/plugin-dialog';
 import {resolveResource} from '@tauri-apps/api/path';
-import {useTauriContext} from '@/context';
 import {error} from '@tauri-apps/plugin-log';
 import {readTextFile} from '@tauri-apps/plugin-fs';
-import {
-	showButton, showButton2, showCurrentTime, showDetails, showGivenTime, showLargeImage, showLargeImageText, showParty, showSmallImage, showSmallImageText, showState,
-} from '@/lib';
 import {useTranslation} from 'react-i18next';
+import {
+	showButton,
+	showButton2,
+	showCurrentTime,
+	showDetails,
+	showGivenTime,
+	showLargeImage,
+	showLargeImageText,
+	showParty,
+	showSmallImage,
+	showSmallImageText,
+	showState,
+} from '@/lib';
+import {useTauriContext} from '@/context';
+import {hasStringContent, isEmptyString, isOnlineImageUrl} from '@/types/natives';
 
 export default function PreviewCard() {
 	const {ipcProps, showVibrancy} = useTauriContext();
@@ -22,25 +40,25 @@ export default function PreviewCard() {
 	const {t} = useTranslation('cpt-preview');
 
 	(async () => {
-		if (largeImage.isDefined() && smallImage.isDefined()) {
+		if (hasStringContent(largeImage) && hasStringContent(smallImage)) {
 			return;
 		}
 
 		const l = await resolveResource('images/largeimage.svg');
 		const largeSvg = await readTextFile(l);
 		setPlaceholderLargeImage(`data:image/svg+xml;utf8,${encodeURIComponent(largeSvg)}`);
-		if (largeImage.isEmpty()) {
+		if (isEmptyString(largeImage)) {
 			setLargeImage(placeholderLargeImage);
 		}
 
 		const s = await resolveResource('images/smallimage.svg');
 		const smallSvg = await readTextFile(s);
 		setPlaceholderSmallImage(`data:image/svg+xml;utf8,${encodeURIComponent(smallSvg)}`);
-		if (smallImage.isEmpty()) {
+		if (isEmptyString(smallImage)) {
 			setSmallImage(placeholderSmallImage);
 		}
-	})().catch(e => {
-		void error(`error loading placeholder images: ${e}`);
+	})().catch(error_ => {
+		void error(`error loading placeholder images: ${error_}`);
 	});
 
 	useEffect(() => {
@@ -55,27 +73,27 @@ export default function PreviewCard() {
 
 	useEffect(() => {
 		(async () => {
-			if (ipcProps.largeImage?.isOnlineImage()) {
+			if ((ipcProps.largeImage !== undefined && ipcProps.largeImage !== null && isOnlineImageUrl(ipcProps.largeImage))) {
 				setLargeImage(ipcProps.largeImage);
 			} else {
 				setLargeImage(placeholderLargeImage);
 			}
 
-			if (ipcProps.smallImage?.isOnlineImage()) {
+			if ((ipcProps.smallImage !== undefined && ipcProps.smallImage !== null && isOnlineImageUrl(ipcProps.smallImage))) {
 				setSmallImage(ipcProps.smallImage);
 			} else {
 				setSmallImage(placeholderSmallImage);
 			}
-		})().catch(e => {
-			void error(`error loading images: ${e}`);
+		})().catch(error_ => {
+			void error(`error loading images: ${error_}`);
 		});
 	}, [ipcProps.largeImage, ipcProps.smallImage]);
 
-	const btn1Handler = async () => {
+	const button1Handler = async () => {
 		await message(t('popup-prev-btn-msg', {url: (ipcProps.buttonProtocol ?? '') + (ipcProps.buttonUrl ?? '')}), {title: 'Statusify', kind: 'info'});
 	};
 
-	const btn2Handler = async () => {
+	const button2Handler = async () => {
 		await message(t('popup-prev-btn-msg', {url: (ipcProps.button2Protocol ?? '') + (ipcProps.button2Url ?? '')}), {title: 'Statusify', kind: 'info'});
 	};
 
@@ -105,41 +123,41 @@ export default function PreviewCard() {
 					<p className='text-sm font-bold mb-2 normal-case'>{t('lbl-rpc-msg')}</p>
 					<div className='flex gap-3 mb-4'>
 						{showLargeImage(ipcProps)
-						&& <Badge
-							draggable={false}
-							disableAnimation
-							className={`w-8 h-8 min-w-8 min-h-8 bottom-[12%] right-[12%] ${showVibrancy ? 'border-content1  border-opacity-50' : 'border-content2'}`}
-							isInvisible={!showSmallImage(ipcProps)}
-							isOneChar
-							content={
-								<Tooltip isDisabled={!showSmallImageText(ipcProps)} content={ipcProps.smallImageTooltip}>
+							&& <Badge
+								draggable={false}
+								disableAnimation
+								className={`w-8 h-8 min-w-8 min-h-8 bottom-[12%] right-[12%] ${showVibrancy ? 'border-content1  border-opacity-50' : 'border-content2'}`}
+								isInvisible={!showSmallImage(ipcProps)}
+								isOneChar
+								content={
+									<Tooltip isDisabled={!showSmallImageText(ipcProps)} content={ipcProps.smallImageTooltip}>
+										<Image
+											draggable={false}
+											radius='full'
+											src={smallImage}
+											alt='Small image'
+											loading='lazy'
+											className='object-cover w-7 h-7 min-w-7 min-h-7'
+											onError={() => {
+												setSmallImage(placeholderSmallImage);
+											}}
+										/>
+									</Tooltip>
+								} placement='bottom-right'>
+								<Tooltip isDisabled={!showLargeImageText(ipcProps)} content={ipcProps.largeImageTooltip}>
 									<Image
 										draggable={false}
-										radius='full'
-										src={smallImage}
-										alt='Small image'
+										radius='sm'
 										loading='lazy'
-										className='object-cover w-7 h-7 min-w-7 min-h-7'
+										src={largeImage}
+										alt='Large image'
+										className='object-cover w-20 h-20'
 										onError={() => {
-											setSmallImage(placeholderSmallImage);
+											setLargeImage(placeholderLargeImage);
 										}}
 									/>
 								</Tooltip>
-							} placement='bottom-right'>
-							<Tooltip isDisabled={!showLargeImageText(ipcProps)} content={ipcProps.largeImageTooltip}>
-								<Image
-									draggable={false}
-									radius='sm'
-									loading='lazy'
-									src={largeImage}
-									alt='Large image'
-									className='object-cover w-20 h-20'
-									onError={() => {
-										setLargeImage(placeholderLargeImage);
-									}}
-								/>
-							</Tooltip>
-						</Badge>}
+							</Badge>}
 						<div className='flex flex-col align justify-center truncate'>
 							<p className='text-sm font-bold'>{t('lbl-app-name')}</p>
 							{showDetails(ipcProps) && <p className='text-sm text-ellipsis overflow-hidden'>{ipcProps.details ?? ''}</p>}
@@ -148,8 +166,8 @@ export default function PreviewCard() {
 							{showCurrentTime(ipcProps) && <p className='text-sm'>{t('lbl-time-tba')}</p>}
 						</div>
 					</div>
-					{showButton(ipcProps) && <Button disableRipple className='rounded' color='primary' onPress={btn1Handler}>{ipcProps.buttonText}</Button>}
-					{showButton2(ipcProps) && <Button disableRipple className='rounded' color='primary' onPress={btn2Handler}>{ipcProps.button2Text}</Button>}
+					{showButton(ipcProps) && <Button disableRipple className='rounded' color='primary' onPress={button1Handler}>{ipcProps.buttonText}</Button>}
+					{showButton2(ipcProps) && <Button disableRipple className='rounded' color='primary' onPress={button2Handler}>{ipcProps.button2Text}</Button>}
 				</div>
 			</CardBody>
 		</Card>

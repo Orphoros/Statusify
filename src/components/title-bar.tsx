@@ -1,13 +1,14 @@
 import React, {useEffect, useState} from 'react';
 import {
-	Button, Chip,
+	Button,
+	Chip,
 } from '@heroui/react';
-import {useTauriContext} from '@/context';
-import {isFormCorrect, startIpc, stopIpc} from '@/lib';
-import {type ColorBrand} from '@/types';
 import {useTranslation} from 'react-i18next';
-import {SettingsButton} from '.';
-import {MudaTitlebar} from './muda';
+import {MudaTitlebar} from './muda/index.js';
+import {SettingsButton} from './index.js';
+import {useTauriContext} from '@/context';
+import {isFormCorrect, didStartIpc, didStopIpc} from '@/lib';
+import {type ColorBrand} from '@/types';
 
 export default function TitleBar() {
 	const {isSessionRunning, setIsSessionRunning, ipcProps, osType} = useTauriContext();
@@ -15,7 +16,7 @@ export default function TitleBar() {
 	const {t: rpcHandlerTranslator} = useTranslation('lib-rpc-handle');
 	const {t} = useTranslation('cpt-menubar');
 
-	const buttonDisabled = isSessionRunning || !ipcProps.id || !isFormCorrect(ipcProps);
+	const isButtonDisabled = isSessionRunning || !ipcProps.id || !isFormCorrect(ipcProps);
 
 	const indicatorColor = isSessionRunning ? 'success' : 'warning' as ColorBrand;
 	const indicatorText = isSessionRunning ? t('lbl-status-playing') : t('lbl-status-idle');
@@ -24,7 +25,7 @@ export default function TitleBar() {
 	useEffect(() => {
 		const titlebar = document.querySelector('.style_Bar__nNJjZ');
 		if (titlebar) {
-			titlebar.setAttribute('data-tauri-drag-region', 'true');
+			titlebar.dataset.tauriDragRegion = 'true';
 		}
 	}, []);
 
@@ -33,10 +34,10 @@ export default function TitleBar() {
 			<Chip className='border-0 text-white' color={indicatorColor} variant='dot'>{indicatorText}</Chip>
 			<div className={`flex gap-4 items-center ${osType === 'macos' ? '' : 'px-2'}`}>
 				<SettingsButton />
-				{!isSessionRunning && <Button disableRipple radius='sm' className='w-28 bg-white text-[#006FEE]' variant='solid' size='sm' isDisabled={buttonDisabled} isLoading={showLoading} onPress={
+				{!isSessionRunning && <Button disableRipple radius='sm' className='w-28 bg-white text-[#006FEE]' variant='solid' size='sm' isDisabled={isButtonDisabled} isLoading={showLoading} onPress={
 					async () => {
 						setShowLoading(true);
-						const isSuccess = await startIpc(rpcHandlerTranslator, ipcProps);
+						const isSuccess = await didStartIpc(rpcHandlerTranslator, ipcProps);
 						if (isSuccess) {
 							setIsSessionRunning(true);
 						}
@@ -49,7 +50,7 @@ export default function TitleBar() {
 				{isSessionRunning && <Button disableRipple radius='sm' className='w-28' variant='solid' color='danger' size='sm' isLoading={showLoading} onPress={
 					async () => {
 						setShowLoading(true);
-						const stopApproved = await stopIpc(rpcHandlerTranslator);
+						const stopApproved = await didStopIpc(rpcHandlerTranslator);
 						if (stopApproved) {
 							setIsSessionRunning(false);
 						}

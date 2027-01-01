@@ -1,4 +1,4 @@
-export type IpcProps = {
+export type IpcProperties = {
 	id?: string;
 	idError?: boolean;
 

@@ -1,6 +1,9 @@
 import type React from 'react';
 import {
-	useEffect, useLayoutEffect, useRef, useState,
+	useEffect,
+	useLayoutEffect,
+	useRef,
+	useState,
 } from 'react';
 import {LazyStore as Store} from '@tauri-apps/plugin-store';
 import {debug, warn} from '@tauri-apps/plugin-log';
@@ -22,10 +25,10 @@ export function useTauriStore<T extends Record<string, unknown>>(key: string, de
 	const [state, setState] = useState<T>(defaultValue);
 	const [loading, setLoading] = useState(true);
 	const store = getTauriStore(storeName);
-	const timeoutRef = useRef<ReturnType<typeof setInterval> | undefined>(null);
+	const timeoutReference = useRef<ReturnType<typeof setInterval> | undefined>(null);
 
 	useLayoutEffect(() => {
-		let allow = true;
+		let isAllowed = true;
 		void store.get<T>(key)
 			.then(value => {
 				if (value === null || value === undefined) {
@@ -34,27 +37,31 @@ export function useTauriStore<T extends Record<string, unknown>>(key: string, de
 					void debug(`loaded property '${key}' from ${storeName}: ${JSON.stringify(value)}`);
 				}
 
-				if (allow && value !== null && value !== undefined) {
-					setState(value);
-					Object.keys(defaultValue).forEach(defaultKey => {
-						if (!(defaultKey in value)) {
-							void warn(`key '${defaultKey}' not found in property '${key}' store '${storeName}'`);
-							setState(prevState => ({...prevState, [defaultKey]: defaultValue[defaultKey]}));
-						}
-					});
+				if (!isAllowed || value === null || value === undefined) {
+					return;
 				}
+
+				setState(value);
+				Object.keys(defaultValue).forEach(defaultKey => {
+					if ((defaultKey in value)) {
+						return;
+					}
+
+					void warn(`key '${defaultKey}' not found in property '${key}' store '${storeName}'`);
+					setState(previousState => ({...previousState, [defaultKey]: defaultValue[defaultKey]}));
+				});
 			}).catch(() => {
 				void store.set(key, defaultValue).then(() => {
-					timeoutRef.current = setTimeout(async () => store.save(), SaveDelay);
+					timeoutReference.current = setTimeout(async () => store.save(), SaveDelay);
 				});
 			})
 			.then(() => {
-				if (allow) {
+				if (isAllowed) {
 					setLoading(false);
 				}
 			});
 		return () => {
-			allow = false;
+			isAllowed = false;
 		};
 	}, []);
 	// UseLayoutEffect does not like Promise return values.
@@ -62,12 +69,12 @@ export function useTauriStore<T extends Record<string, unknown>>(key: string, de
 		// Do not allow setState to be called before data has even been loaded!
 		// this prevents overwriting
 		if (!loading) {
-			if (timeoutRef.current !== null) {
-				clearTimeout(timeoutRef.current);
+			if (timeoutReference.current !== null) {
+				clearTimeout(timeoutReference.current);
 			}
 
 			void store.set(key, state).then(() => {
-				timeoutRef.current = setTimeout(() => {
+				timeoutReference.current = setTimeout(() => {
 					void store.save().catch(() => {
 						void warn(`failed to save store ${storeName}`);
 					});

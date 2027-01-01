@@ -1,16 +1,15 @@
 import React, {useEffect} from 'react';
-
 import {Input, Switch} from '@heroui/react';
-import {containsText, validateTextInput} from '@/lib';
-import {MenuOptionBuilder, useTauriContext} from '@/context';
 import {useTranslation} from 'react-i18next';
+import {hasText, validateTextInput} from '@/lib';
+import {MenuOptionBuilder, useTauriContext} from '@/context';
 import {MudaContextMenu} from '@/components/muda';
 
 export default function DetailsOptionForm() {
 	const {osType, isSessionRunning, setIsSessionRunning, ipcProps, setIpcProps} = useTauriContext();
 
 	const {t: errorTranslator} = useTranslation('lib-str-validator');
-	const {t: ctxMenuTranslator} = useTranslation('lib-ctx-menu');
+	const {t: contextMenuTranslator} = useTranslation('lib-ctx-menu');
 	const {t: rpcHandlerTranslator} = useTranslation('lib-rpc-handle');
 	const {t} = useTranslation('cpt-otp-details');
 
@@ -18,7 +17,7 @@ export default function DetailsOptionForm() {
 	const stateHelper = validateTextInput({t: errorTranslator, prop: ipcProps.state, maxStrLength: 20});
 
 	useEffect(() => {
-		setIpcProps(prev => ({...prev, detailsError: detailsHelper.error, stateError: stateHelper.error}));
+		setIpcProps(previous => ({...previous, detailsError: detailsHelper.error, stateError: stateHelper.error}));
 	}, [detailsHelper.error, stateHelper.error]);
 
 	return (
@@ -26,20 +25,20 @@ export default function DetailsOptionForm() {
 			<p className='mb-5 capitalize'>{t('lbl-title')}</p>
 			<div className='flex gap-6 mb-2'>
 				<MudaContextMenu className='w-full' menuItems={
-					() => new MenuOptionBuilder(ctxMenuTranslator, osType)
+					() => new MenuOptionBuilder(contextMenuTranslator, osType)
 						.addCopy(ipcProps.details)
 						.addCut(ipcProps.details, () => {
-							setIpcProps(prev => ({...prev, details: '', detailsEnabled: false}));
+							setIpcProps(previous => ({...previous, details: '', detailsEnabled: false}));
 						})
 						.addPaste(text => {
-							setIpcProps(prev => ({...prev, details: text, detailsEnabled: containsText(text)}));
+							setIpcProps(previous => ({...previous, details: text, detailsEnabled: hasText(text)}));
 						})
 						.addSeparator()
 						.addToggleDisableOption(() => {
-							setIpcProps(prev => ({...prev, detailsEnabled: !ipcProps.detailsEnabled}));
+							setIpcProps(previous => ({...previous, detailsEnabled: !ipcProps.detailsEnabled}));
 						})
 						.addClearOption(() => {
-							setIpcProps(prev => ({...prev, details: '', detailsEnabled: false}));
+							setIpcProps(previous => ({...previous, details: '', detailsEnabled: false}));
 						})
 						.addSeparator()
 						.addStartIpc(rpcHandlerTranslator, isSessionRunning, setIsSessionRunning, ipcProps)
@@ -65,37 +64,40 @@ export default function DetailsOptionForm() {
 							</div>
 						}
 						onClear={() => {
-							setIpcProps(prev => ({...prev, details: '', detailsEnabled: false}));
+							setIpcProps(previous => ({...previous, details: '', detailsEnabled: false}));
 						}}
-						onChange={e => {
-							setIpcProps(prev => ({
-								...prev, details: e.target.value, detailsEnabled: containsText(e.target.value), stateEnabled: containsText(ipcProps.state),
+						onChange={event2 => {
+							setIpcProps(previous => ({
+								...previous,
+								details: event2.target.value,
+								detailsEnabled: hasText(event2.target.value),
+								stateEnabled: hasText(ipcProps.state),
 							}));
 						}}
 					/>
 				</MudaContextMenu>
 				<Switch className='self-start mt-0' isSelected={ipcProps.detailsEnabled} isDisabled={ipcProps.idError} onValueChange={
 					enabled => {
-						setIpcProps(prev => ({...prev, detailsEnabled: enabled}));
+						setIpcProps(previous => ({...previous, detailsEnabled: enabled}));
 					}
 				}/>
 			</div>
 			<div className='flex gap-6'>
 				<MudaContextMenu className='w-full' menuItems={
-					() => new MenuOptionBuilder(ctxMenuTranslator, osType)
+					() => new MenuOptionBuilder(contextMenuTranslator, osType)
 						.addCopy(ipcProps.state)
 						.addCut(ipcProps.state, () => {
-							setIpcProps(prev => ({...prev, state: '', stateEnabled: false}));
+							setIpcProps(previous => ({...previous, state: '', stateEnabled: false}));
 						})
 						.addPaste(text => {
-							setIpcProps(prev => ({...prev, state: text, stateEnabled: containsText(text)}));
+							setIpcProps(previous => ({...previous, state: text, stateEnabled: hasText(text)}));
 						})
 						.addSeparator()
 						.addToggleDisableOption(() => {
-							setIpcProps(prev => ({...prev, stateEnabled: !ipcProps.stateEnabled}));
+							setIpcProps(previous => ({...previous, stateEnabled: !ipcProps.stateEnabled}));
 						})
 						.addClearOption(() => {
-							setIpcProps(prev => ({...prev, state: '', stateEnabled: false}));
+							setIpcProps(previous => ({...previous, state: '', stateEnabled: false}));
 						})
 						.addSeparator()
 						.addStartIpc(rpcHandlerTranslator, isSessionRunning, setIsSessionRunning, ipcProps)
@@ -119,18 +121,18 @@ export default function DetailsOptionForm() {
 								<span className={`lowercase ${stateHelper.error ? 'text-danger-500' : 'text-default-400'} text-small`}>{t('inp-state')}</span>
 							</div>
 						}
-						isDisabled={ipcProps.idError! || !ipcProps.detailsEnabled || !containsText(ipcProps.details)}
+						isDisabled={ipcProps.idError! || !ipcProps.detailsEnabled || !hasText(ipcProps.details)}
 						onClear={() => {
-							setIpcProps(prev => ({...prev, state: '', stateEnabled: false}));
+							setIpcProps(previous => ({...previous, state: '', stateEnabled: false}));
 						}}
-						onChange={e => {
-							setIpcProps(prev => ({...prev, state: e.target.value, stateEnabled: containsText(e.target.value)}));
+						onChange={event2 => {
+							setIpcProps(previous => ({...previous, state: event2.target.value, stateEnabled: hasText(event2.target.value)}));
 						}}
 					/>
 				</MudaContextMenu>
-				<Switch className='self-start mt-0' isSelected={ipcProps.stateEnabled} isDisabled={ipcProps.idError! || !ipcProps.detailsEnabled || !containsText(ipcProps.details)} onValueChange={
+				<Switch className='self-start mt-0' isSelected={ipcProps.stateEnabled} isDisabled={ipcProps.idError! || !ipcProps.detailsEnabled || !hasText(ipcProps.details)} onValueChange={
 					enabled => {
-						setIpcProps(prev => ({...prev, stateEnabled: enabled}));
+						setIpcProps(previous => ({...previous, stateEnabled: enabled}));
 					}
 				}/>
 			</div>

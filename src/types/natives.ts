@@ -1,31 +1,45 @@
-String.prototype.isEmpty = function (): boolean {
-	return this.length === 0;
-};
+export function isEmptyString(value: string): boolean {
+	return value.length === 0;
+}
 
-String.prototype.isDefined = function (): boolean {
-	return this.trim().length > 0;
-};
+export function hasStringContent(value: string): boolean {
+	return value.trim().length > 0;
+}
 
-String.prototype.isInteger = function (): boolean {
-	const text: string = this.trim();
-	return /^\d+$/.test(text);
-};
+export function isIntegerString(value: string): boolean {
+	const text = value.trim();
+	return text.length > 0 && [...text].every(character => character >= '0' && character <= '9');
+}
 
-String.prototype.isAtLength = function (length: number, maxLength?: number): boolean {
-	const text: string = this.trim();
-	if (maxLength) {
-		return text.length >= length && text.length <= maxLength;
+export function isStringAtLength(value: string, length: number, maxLength?: number): boolean {
+	const text = value.trim();
+	return maxLength === undefined || maxLength === null || maxLength === 0 || Number.isNaN(maxLength)
+		? text.length === length
+		: text.length >= length && text.length <= maxLength;
+}
+
+function getWebsiteBody(value: string): string {
+	const text = value.trim();
+	if (text.startsWith('http://')) {
+		return text.slice(7);
 	}
 
-	return text.length === length;
-};
+	if (text.startsWith('https://')) {
+		return text.slice(8);
+	}
 
-String.prototype.isWebsite = function (): boolean {
-	const text: string = this.trim();
-	return /^(http|https):\/\/[^ "]+$/.test(text);
-};
+	return '';
+}
 
-String.prototype.isOnlineImage = function (): boolean {
-	const text: string = this.trim();
-	return /^(http|https):\/\/[^ "]+(\.png|\.jpg|\.jpeg)$/.test(text);
-};
+function isWebsiteBody(body: string): boolean {
+	return body.length > 0 && !body.includes(' ') && !body.includes('"');
+}
+
+export function isWebsiteUrl(value: string): boolean {
+	return isWebsiteBody(getWebsiteBody(value));
+}
+
+export function isOnlineImageUrl(value: string): boolean {
+	const body = getWebsiteBody(value);
+	return isWebsiteBody(body) && ['.png', '.jpg', '.jpeg'].some(extension => body.length > extension.length && body.endsWith(extension));
+}

@@ -1,21 +1,23 @@
 import React, {useLayoutEffect, useState} from 'react';
 import {
-	debug, error, info,
+	debug,
+	error,
+	info,
 	warn,
 } from '@tauri-apps/plugin-log';
-import {useTauriContext} from '@/context';
-import {startIpc} from '@/lib';
 import {listen} from '@tauri-apps/api/event';
 import {basename, join, resolveResource} from '@tauri-apps/api/path';
 import i18n, {type Resource} from 'i18next';
 import {initReactI18next} from 'react-i18next';
-import {ErrorView, LoadingView, MainView} from '@/views';
 import {readTextFile} from '@tauri-apps/plugin-fs';
 import localeCode from 'locale-code';
-import {systemLocale} from '@/systemLocale';
 import {locale as sysLocale} from '@tauri-apps/plugin-os';
 import {setTheme as setNativeTheme} from '@tauri-apps/api/app';
 import {ThemeProvider as NextThemesProvider} from 'next-themes';
+import {systemLocale} from '@/system-locale';
+import {ErrorView, LoadingView, MainView} from '@/views';
+import {startIpc} from '@/lib';
+import {useTauriContext} from '@/context';
 
 function App() {
 	const {ipcProps, setIpcProps, launchConfProps, setIsSessionRunning, osType} = useTauriContext();
@@ -23,49 +25,51 @@ function App() {
 	const [appError, setAppError] = useState<string | undefined>(undefined);
 
 	const registerHandlers = () => {
-		window.addEventListener('error', event => {
+		globalThis.addEventListener('error', event => {
 			void error(`fatal unhandled error: ${event.message}`);
 			setAppError('unhandled_error');
 		});
 
-		window.addEventListener('unhandledrejection', (event: PromiseRejectionEvent) => {
+		globalThis.addEventListener('unhandledrejection', (event: PromiseRejectionEvent) => {
 			void error(`fatal unhandled promise rejection: ${event.reason}`);
 			setAppError('unhandled_promise_rejection');
 		});
 	};
 
 	const disableDefaultContextMenu = () => {
-		window.addEventListener('contextmenu', e => {
+		globalThis.addEventListener('contextmenu', e => {
 			e.preventDefault();
-		}, false);
+		}, {capture: false});
 
 		return () => {
-			window.removeEventListener('contextmenu', e => {
+			globalThis.removeEventListener('contextmenu', e => {
 				e.preventDefault();
 			}, false);
 		};
 	};
 
 	const correctIpcTime = () => {
-		if (ipcProps.timeAsStart !== undefined) {
-			const startTime = new Date(ipcProps.timeAsStart);
-			const today = new Date();
-			const oneDayDurationMil = 86400000;
-
-			if (startTime.getTime() < today.getTime() - oneDayDurationMil) {
-				startTime.setUTCFullYear(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
-				void debug(`corrected cached ipc date to ${startTime.toUTCString()}`);
-			}
-
-			if (startTime.getTime() > today.getTime()) {
-				startTime.setDate(startTime.getDate() - 1);
-				void debug(`corrected cached ipc time to ${startTime.toUTCString()} to prevent future date`);
-			}
-
-			void debug(`setting ipc time to ${startTime.toUTCString()}`);
-
-			setIpcProps(prev => ({...prev, timeAsStart: startTime.getTime()}));
+		if (ipcProps.timeAsStart === undefined) {
+			return;
 		}
+
+		const startTime = new Date(ipcProps.timeAsStart);
+		const today = new Date();
+		const oneDayDurationMil = 86_400_000;
+
+		if (startTime.getTime() < today.getTime() - oneDayDurationMil) {
+			startTime.setUTCFullYear(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
+			void debug(`corrected cached ipc date to ${startTime.toUTCString()}`);
+		}
+
+		if (startTime.getTime() > today.getTime()) {
+			startTime.setDate(startTime.getDate() - 1);
+			void debug(`corrected cached ipc time to ${startTime.toUTCString()} to prevent future date`);
+		}
+
+		void debug(`setting ipc time to ${startTime.toUTCString()}`);
+
+		setIpcProps(previous => ({...previous, timeAsStart: startTime.getTime()}));
 	};
 
 	const initIpcOnLaunch = async () => {
@@ -86,7 +90,7 @@ function App() {
 					void error('failed to start ipc on launch');
 				}
 			}
-		} catch (e) {
+		} catch {
 			void error('failed to call startIpc on launch');
 		} finally {
 			void debug('ipc on launch finalized');
@@ -102,8 +106,8 @@ function App() {
 			const resolvedLocaleFiles = await Promise.all(localeFileListContent.split(newLine).filter(file => file !== '')
 				.map(async locale => resolveResource(await join('locales', locale.trim()))));
 
-			const localeFileContents = await Promise.all(resolvedLocaleFiles.map(async file => readTextFile(file).catch(e => {
-				void error(`failed to read locale file: ${e}`);
+			const localeFileContents = await Promise.all(resolvedLocaleFiles.map(async file => readTextFile(file).catch(error_ => {
+				void error(`failed to read locale file: ${error_}`);
 				return '';
 			})));
 
@@ -129,11 +133,11 @@ function App() {
 					return {
 						[localeCode.getLanguageCode(locale)]: JSON.parse(content) as Resource,
 					};
-				} catch (e) {
-					void error(`could not parse locale file '${resolvedLocaleFiles[index]}': ${e}`);
+				} catch (error_) {
+					void error(`could not parse locale file '${resolvedLocaleFiles[index]}': ${error_}`);
 					return {} satisfies Resource;
 				}
-			}))).reduce<Resource>((acc: Resource, val: Resource) => ({...acc, ...val}), {});
+			}))).reduce<Resource>((accumulator: Resource, value: Resource) => ({...accumulator, ...value}), {});
 
 			resources.en = systemLocale;
 
@@ -163,11 +167,11 @@ function App() {
 					setAppReady(true);
 					setAppError(undefined);
 				})
-				.catch(e => {
-					void error(`failed to initialize i18n: ${e}`);
+				.catch(error_ => {
+					void error(`failed to initialize i18n: ${error_}`);
 				});
-		} catch (e) {
-			void error(`could not initialize locales: ${e}`);
+		} catch (error_) {
+			void error(`could not initialize locales: ${error_}`);
 			setAppError('locale_init_failed');
 		}
 	};
@@ -181,8 +185,8 @@ function App() {
 
 		setNativeTheme(themeCode === 'light' || themeCode === 'dark' ? themeCode : null).then(() => {
 			void debug(`set theme to ${themeCode}`);
-		}).catch(e => {
-			void debug(`failed to set theme to auto: ${e}`);
+		}).catch(error_ => {
+			void debug(`failed to set theme to auto: ${error_}`);
 		});
 	};
 
@@ -217,7 +221,7 @@ function App() {
 		<NextThemesProvider attribute='class' defaultTheme={launchConfProps.theme ?? 'system'} disableTransitionOnChange>
 			{appReady && appError === undefined
 				? <MainView/>
-				: appError === undefined ? <LoadingView/> : <ErrorView error={appError}/>
+				: (appError === undefined ? <LoadingView/> : <ErrorView error={appError}/>)
 			}
 		</NextThemesProvider>
 	);

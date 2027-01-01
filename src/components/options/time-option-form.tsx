@@ -1,11 +1,12 @@
 import React, {useState} from 'react';
-
 import {
-	Checkbox, Switch, TimeInput,
+	Checkbox,
+	Switch,
+	TimeInput,
 } from '@heroui/react';
-import {useTauriContext} from '@/context';
 import {Time} from '@internationalized/date';
 import {useTranslation} from 'react-i18next';
+import {useTauriContext} from '@/context';
 
 export default function TimeOptionForm() {
 	const {ipcProps, setIpcProps} = useTauriContext();
@@ -29,19 +30,19 @@ export default function TimeOptionForm() {
 						defaultValue={new Time(time.getHours(), time.getMinutes())}
 						value={new Time(time.getHours(), time.getMinutes())}
 						isDisabled={ipcProps.idError! || ipcProps.timeIsCurrent}
-						onChange={t => {
+						onChange={localValue => {
 							const today = new Date();
 							today.setSeconds(0);
 							today.setMilliseconds(0);
 							today.setMilliseconds(0);
 
-							if (!t) {
+							if (!localValue) {
 								setTime(today);
-								setIpcProps(prev => ({...prev, timeIsCurrent: true, timeAsStart: today.getTime()}));
+								setIpcProps(previous => ({...previous, timeIsCurrent: true, timeAsStart: today.getTime()}));
 							}
 
-							today.setHours(t!.hour);
-							today.setMinutes(t!.minute);
+							today.setHours(localValue!.hour);
+							today.setMinutes(localValue!.minute);
 
 							if (today.getTime() > Date.now()) {
 								today.setDate(today.getDate() - 1);
@@ -49,7 +50,7 @@ export default function TimeOptionForm() {
 
 							setTime(today);
 
-							setIpcProps(prev => ({...prev, timeAsStart: today.getTime(), timeEnabled: true}));
+							setIpcProps(previous => ({...previous, timeAsStart: today.getTime(), timeEnabled: true}));
 						}}
 					/>
 					<Checkbox
@@ -57,7 +58,7 @@ export default function TimeOptionForm() {
 						isSelected={ipcProps.timeIsCurrent}
 						onValueChange={
 							enabled => {
-								setIpcProps(prev => ({...prev, timeIsCurrent: enabled}));
+								setIpcProps(previous => ({...previous, timeIsCurrent: enabled}));
 							}
 						}
 						size='sm'
@@ -67,7 +68,7 @@ export default function TimeOptionForm() {
 				</div>
 				<Switch isSelected={ipcProps.timeEnabled} isDisabled={ipcProps.idError} onValueChange={
 					enabled => {
-						setIpcProps(prev => ({...prev, timeEnabled: enabled}));
+						setIpcProps(previous => ({...previous, timeEnabled: enabled}));
 					}
 				}/>
 			</div>

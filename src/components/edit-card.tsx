@@ -1,8 +1,13 @@
 import React from 'react';
 import {Card, CardBody, Divider} from '@heroui/react';
 import {
-	AppOptionForm, ButtonOptionForm, DetailsOptionForm, ImageOptionForm, PartyOptionForm, TimeOptionForm,
-} from './options';
+	AppOptionForm,
+	ButtonOptionForm,
+	DetailsOptionForm,
+	ImageOptionForm,
+	PartyOptionForm,
+	TimeOptionForm,
+} from './options/index.js';
 import {useTauriContext} from '@/context';
 
 export default function EditCard() {

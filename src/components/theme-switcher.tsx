@@ -1,26 +1,35 @@
 import React from 'react';
-
 import {Select, SelectItem} from '@heroui/select';
-import {useTauriContext} from '@/context';
 import {FontAwesomeIcon} from '@fortawesome/react-fontawesome';
 import {
-	faPalette, faSun, faMoon, faDesktop,
+	faPalette,
+	faSun,
+	faMoon,
+	faDesktop,
 } from '@fortawesome/free-solid-svg-icons';
 import {useTranslation} from 'react-i18next';
 import {useTheme} from 'next-themes';
 import {debug} from '@tauri-apps/plugin-log';
 import {setTheme as setNativeTheme} from '@tauri-apps/api/app';
+import {useTauriContext} from '@/context';
 
 function themeToCode(theme: string) {
 	switch (theme) {
-		case 'opt-theme-light':
+		case 'opt-theme-light': {
 			return 'light';
-		case 'opt-theme-dark':
+		}
+
+		case 'opt-theme-dark': {
 			return 'dark';
-		case 'opt-theme-sys':
+		}
+
+		case 'opt-theme-sys': {
 			return 'system';
-		default:
+		}
+
+		default: {
 			return 'system';
+		}
 	}
 }
 
@@ -30,14 +39,21 @@ function codeToTheme(code: string | undefined) {
 	}
 
 	switch (code) {
-		case 'light':
+		case 'light': {
 			return 'opt-theme-light';
-		case 'dark':
+		}
+
+		case 'dark': {
 			return 'opt-theme-dark';
-		case 'system':
+		}
+
+		case 'system': {
 			return 'opt-theme-sys';
-		default:
+		}
+
+		default: {
 			return 'opt-theme-sys';
+		}
 	}
 }
 
@@ -66,27 +82,27 @@ export default function ThemeSwitcher() {
 			startContent={
 				<FontAwesomeIcon icon={faPalette} />
 			}
-			onSelectionChange={async e => {
-				const theme = e.currentKey;
-				if (!theme) {
+			onSelectionChange={async event2 => {
+				const selectedTheme = event2.currentKey;
+				if (!selectedTheme) {
 					return;
 				}
 
-				const themeCode = themeToCode(theme);
+				const themeCode = themeToCode(selectedTheme);
 
 				if (osType !== 'macos') {
 					setTheme(themeCode);
-					setLaunchConfProps(prev => ({...prev, theme: themeCode}));
+					setLaunchConfProps(previous => ({...previous, theme: themeCode}));
 					void debug(`set theme to ${themeCode}`);
 					return;
 				}
 
 				setNativeTheme(themeCode === 'light' || themeCode === 'dark' ? themeCode : null).then(() => {
 					setTheme(themeCode);
-					setLaunchConfProps(prev => ({...prev, theme: themeCode}));
+					setLaunchConfProps(previous => ({...previous, theme: themeCode}));
 					void debug(`set theme to ${themeCode}`);
-				}).catch(e => {
-					void debug(`failed to set theme to auto: ${e}`);
+				}).catch(error => {
+					void debug(`failed to set theme to auto: ${error}`);
 				});
 			}}
 		>

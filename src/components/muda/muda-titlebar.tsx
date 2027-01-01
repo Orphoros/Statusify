@@ -1,9 +1,10 @@
-import React, {useEffect, useState} from 'react';
+import type React from 'react';
+import {useEffect, useState} from 'react';
 import {getCurrentWindow} from '@tauri-apps/api/window';
-import {default as AppTitleBar} from 'frameless-titlebar-fork';
+import AppTitleBar from 'frameless-titlebar-fork';
 import {type OsType} from '@tauri-apps/plugin-os';
 
-type MudaTitlebarProps = {
+type MudaTitlebarProperties = {
 	children?: React.ReactNode;
 	osType: OsType;
 	title?: string;
@@ -19,7 +20,7 @@ export default function MudaTitlebar({
 	hiddenTitle = false,
 	transparent = false,
 	blend = false,
-}: MudaTitlebarProps) {
+}: MudaTitlebarProperties) {
 	type Platform = 'win32' | 'linux' | 'darwin';
 	const [platform, setPlatform] = useState<Platform | undefined>('darwin');
 	const [maximized, setMaximized] = useState<boolean>(false);
@@ -37,21 +38,26 @@ export default function MudaTitlebar({
 
 		const titlebar = document.querySelector('.style_Bar__nNJjZ');
 		if (titlebar) {
-			titlebar.setAttribute('data-tauri-drag-region', 'true');
+			titlebar.dataset.tauriDragRegion = 'true';
 		}
 	}, []);
 
 	useEffect(() => {
 		switch (osType) {
-			case 'macos':
+			case 'macos': {
 				setPlatform('darwin');
 				break;
-			case 'windows':
+			}
+
+			case 'windows': {
 				setPlatform('win32');
 				break;
-			case 'linux':
+			}
+
+			case 'linux': {
 				setPlatform('linux');
 				break;
+			}
 		}
 	}, [osType]);
 
